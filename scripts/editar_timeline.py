@@ -184,8 +184,18 @@ def renderizar_timeline(spec: dict[str, Any]) -> Path:
                 texto_pos, "h*0.08"
             )
             esc = escapar_drawtext(texto_overlay)
+            font_opt = ""
+            for font_cand in (
+                Path("C:/Windows/Fonts/arialbd.ttf"),
+                Path("C:/Windows/Fonts/arial.ttf"),
+                Path("C:/Windows/Fonts/segoeui.ttf"),
+            ):
+                if font_cand.exists():
+                    shutil.copy2(font_cand, tmp_path / "font.ttf")
+                    font_opt = "fontfile=font.ttf:"
+                    break
             v_chain.append(
-                f"drawtext=text='{esc}':fontcolor=white:fontsize=44:box=1:boxcolor=black@0.55:"
+                f"drawtext={font_opt}text='{esc}':fontcolor=white:fontsize=44:box=1:boxcolor=black@0.55:"
                 f"boxborderw=14:x=(w-text_w)/2:y={y_expr}:"
                 f"enable='between(t,{texto_inicio:.2f},{texto_fim:.2f})'"
             )
