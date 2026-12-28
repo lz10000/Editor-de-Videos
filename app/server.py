@@ -5,8 +5,10 @@ de video (voz + legendas + FFmpeg) e acompanhar logs em tempo real.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import struct
 import subprocess
 import sys
 import tempfile
@@ -237,6 +239,15 @@ class ProduzirRequest(BaseModel):
     volume_original: float = 0.15
 
 
+class ClipeTimeline(BaseModel):
+    folder: str = "brutos"
+    video: str
+    start: float
+    end: float
+    speed: float = 1.0
+    volume: float = 1.0
+
+
 class SegmentoTimeline(BaseModel):
     start: float
     end: float
@@ -245,9 +256,10 @@ class SegmentoTimeline(BaseModel):
 
 class EditarTimelineRequest(BaseModel):
     folder: str = "brutos"
-    video: str
+    video: str | None = None
     nome: str | None = None
-    segmentos: list[SegmentoTimeline]
+    clipes: list[ClipeTimeline] | None = None
+    segmentos: list[SegmentoTimeline] | None = None
     formato: str = "original"
     volume: float = 1.0
     fade: bool = False
@@ -480,18 +492,165 @@ def probe_media(folder: str, filename: str) -> dict[str, Any]:
     }
 
 
+CACHE_DIR = Path(tempfile.gettempdir()) / "editor_videos_cache"
+CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _cache_key(fpath: Path, suffix: str) -> Path:
+    st = fpath.stat()
+    h = hashlib.md5(f"{fpath.resolve()}:{st.st_mtime_ns}:{st.st_size}".encode()).hexdigest()[:12]
+    return CACHE_DIR / f"{h}_{suffix}"
+
+
+@app.get("/api/thumb/{folder}/{filename}")
+def get_thumbnail(folder: str, filename: str) -> FileResponse:
+    if folder not in FOLDERS:
+        raise HTTPException(status_code=404, detail="Pasta não encontrada.")
+    fpath = FOLDERS[folder] / safe_filename(filename)
+    if not fpath.exists():
+        raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
+    out = _cache_key(fpath, "thumb.jpg")
+    if not out.exists():
+        cmd = [
+            "ffmpeg",
+            "-y",
+            "-ss",
+            "0.5",
+            "-i",
+            str(fpath.resolve()),
+            "-frames:v",
+            "1",
+            "-vf",
+            "scale=240:-1",
+            str(out),
+        ]
+        subprocess.run(cmd, capture_output=True, env=build_subprocess_env())
+        if not out.exists():
+            cmd[3] = "0"
+            subprocess.run(cmd, capture_output=True, env=build_subprocess_env())
+    if not out.exists():
+        raise HTTPException(status_code=404, detail="Não foi possível gerar miniatura.")
+    return FileResponse(out, media_type="image/jpeg")
+
+
+@app.get("/api/filmstrip/{folder}/{filename}")
+def get_filmstrip(folder: str, filename: str) -> FileResponse:
+    if folder not in FOLDERS:
+        raise HTTPException(status_code=404, detail="Pasta não encontrada.")
+    fpath = FOLDERS[folder] / safe_filename(filename)
+    if not fpath.exists():
+        raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
+    out = _cache_key(fpath, "strip.jpg")
+    if not out.exists():
+        info = probe_media(folder, filename)
+        dur = max(0.5, float(info.get("duration") or 1.0))
+        frames = 8
+        fps = frames / dur
+        cmd = [
+            "ffmpeg",
+            "-y",
+            "-i",
+            str(fpath.resolve()),
+            "-vf",
+            f"fps={fps:.4f},scale=120:68:force_original_aspect_ratio=increase,crop=120:68,tile={frames}x1",
+            "-frames:v",
+            "1",
+            "-q:v",
+            "5",
+            str(out),
+        ]
+        subprocess.run(cmd, capture_output=True, env=build_subprocess_env())
+    if not out.exists():
+        return get_thumbnail(folder, filename)
+    return FileResponse(out, media_type="image/jpeg")
+
+
+@app.get("/api/waveform/{folder}/{filename}")
+def get_waveform(folder: str, filename: str, samples: int = 120) -> dict[str, Any]:
+    if folder not in FOLDERS:
+        raise HTTPException(status_code=404, detail="Pasta não encontrada.")
+    fpath = FOLDERS[folder] / safe_filename(filename)
+    if not fpath.exists():
+        raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
+    samples = max(24, min(300, samples))
+    out = _cache_key(fpath, f"wave_{samples}.json")
+    if out.exists():
+        return json.loads(out.read_text(encoding="utf-8"))
+
+    cmd = [
+        "ffmpeg",
+        "-i",
+        str(fpath.resolve()),
+        "-ac",
+        "1",
+        "-ar",
+        "4000",
+        "-f",
+        "s16le",
+        "-",
+    ]
+    proc = subprocess.run(cmd, capture_output=True, env=build_subprocess_env())
+    raw = proc.stdout
+    peaks: list[float] = []
+    if len(raw) >= 2:
+        total_pts = len(raw) // 2
+        ints = struct.unpack(f"<{total_pts}h", raw[: total_pts * 2])
+        chunk = max(1, total_pts // samples)
+        for i in range(0, total_pts, chunk):
+            seg = ints[i : i + chunk]
+            if seg:
+                mx = max(abs(x) for x in seg) / 32768.0
+                peaks.append(round(mx, 3))
+            if len(peaks) >= samples:
+                break
+    if not peaks:
+        peaks = [0.05] * samples
+    res = {"peaks": peaks}
+    out.write_text(json.dumps(res), encoding="utf-8")
+    return res
+
+
 @app.post("/api/jobs/editar")
 def start_editar(req: EditarTimelineRequest) -> dict[str, Any]:
-    if req.folder not in FOLDERS:
-        raise HTTPException(status_code=404, detail="Pasta de origem não encontrada.")
-    fname = safe_filename(req.video)
-    src = FOLDERS[req.folder] / fname
-    if not src.exists():
-        raise HTTPException(status_code=404, detail=f"Vídeo não encontrado: {fname}")
-    if not req.segmentos:
-        raise HTTPException(status_code=400, detail="Adicione ao menos um segmento na timeline.")
+    clipes_resolved: list[dict[str, Any]] = []
+    if req.clipes:
+        for c in req.clipes:
+            if c.folder not in FOLDERS:
+                raise HTTPException(status_code=404, detail=f"Pasta inválida: {c.folder}")
+            src = FOLDERS[c.folder] / safe_filename(c.video)
+            if not src.exists():
+                raise HTTPException(status_code=404, detail=f"Vídeo não encontrado: {c.video}")
+            clipes_resolved.append(
+                {
+                    "path": str(src.resolve()),
+                    "start": c.start,
+                    "end": c.end,
+                    "speed": c.speed,
+                    "volume": c.volume,
+                }
+            )
+    elif req.video and req.segmentos:
+        if req.folder not in FOLDERS:
+            raise HTTPException(status_code=404, detail="Pasta de origem não encontrada.")
+        src = FOLDERS[req.folder] / safe_filename(req.video)
+        if not src.exists():
+            raise HTTPException(status_code=404, detail=f"Vídeo não encontrado: {req.video}")
+        for s in req.segmentos:
+            clipes_resolved.append(
+                {
+                    "path": str(src.resolve()),
+                    "start": s.start,
+                    "end": s.end,
+                    "speed": s.speed,
+                    "volume": req.volume,
+                }
+            )
 
-    nome_base = safe_filename(req.nome) if req.nome and req.nome.strip() else f"{src.stem}_editado"
+    if not clipes_resolved:
+        raise HTTPException(status_code=400, detail="Adicione ao menos um clipe na timeline.")
+
+    first_stem = Path(clipes_resolved[0]["path"]).stem
+    nome_base = safe_filename(req.nome) if req.nome and req.nome.strip() else f"{first_stem}_editado"
     nome_base = nome_base.removesuffix(".mp4")
     out_video = FOLDERS["exportacao"] / f"{nome_base}.mp4"
 
@@ -508,11 +667,9 @@ def start_editar(req: EditarTimelineRequest) -> dict[str, Any]:
             legenda_path = str(cand.resolve())
 
     spec = {
-        "video_entrada": str(src.resolve()),
         "video_saida": str(out_video.resolve()),
-        "segmentos": [s.model_dump() for s in req.segmentos],
+        "clipes": clipes_resolved,
         "formato": req.formato,
-        "volume": req.volume,
         "fade": req.fade,
         "texto_overlay": req.texto_overlay,
         "texto_posicao": req.texto_posicao,
@@ -531,7 +688,7 @@ def start_editar(req: EditarTimelineRequest) -> dict[str, Any]:
 
     cmd = [sys.executable, str(TIMELINE_SCRIPT_PATH), str(spec_file)]
     return create_job(
-        f"Timeline: {nome_base}.mp4 ({len(req.segmentos)} cortes)",
+        f"Exportar: {nome_base}.mp4 ({len(clipes_resolved)} clipe(s))",
         "editar",
         cmd,
         [f"{nome_base}.mp4"],
