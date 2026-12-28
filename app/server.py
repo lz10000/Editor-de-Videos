@@ -5,9 +5,11 @@ de video (voz + legendas + FFmpeg) e acompanhar logs em tempo real.
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import uuid
@@ -25,6 +27,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 APP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = APP_DIR / "static"
 SCRIPT_PATH = BASE_DIR / "scripts" / "produzir_video.py"
+TIMELINE_SCRIPT_PATH = BASE_DIR / "scripts" / "editar_timeline.py"
 
 FOLDERS: dict[str, Path] = {
     "brutos": BASE_DIR / "videos brutos",
@@ -234,6 +237,32 @@ class ProduzirRequest(BaseModel):
     volume_original: float = 0.15
 
 
+class SegmentoTimeline(BaseModel):
+    start: float
+    end: float
+    speed: float = 1.0
+
+
+class EditarTimelineRequest(BaseModel):
+    folder: str = "brutos"
+    video: str
+    nome: str | None = None
+    segmentos: list[SegmentoTimeline]
+    formato: str = "original"
+    volume: float = 1.0
+    fade: bool = False
+    texto_overlay: str | None = None
+    texto_posicao: str = "topo"
+    texto_inicio: float = 0.0
+    texto_fim: float = 5.0
+    audio_extra_folder: str | None = None
+    audio_extra: str | None = None
+    volume_extra: float = 1.0
+    legenda_folder: str | None = None
+    legenda_srt: str | None = None
+    estilo_legenda: str = "publicitario"
+
+
 def safe_filename(name: str) -> str:
     clean = Path(name).name.strip()
     if not clean or clean in {".", ".."}:
@@ -407,6 +436,106 @@ def start_produzir(req: ProduzirRequest) -> dict[str, Any]:
         cmd.extend(["--manter-audio-original", "--volume-original", str(req.volume_original)])
 
     return create_job(f"Produzir: {nome_base}.mp4 ({req.estilo})", "produzir", cmd, expected)
+
+
+@app.get("/api/probe/{folder}/{filename}")
+def probe_media(folder: str, filename: str) -> dict[str, Any]:
+    if folder not in FOLDERS:
+        raise HTTPException(status_code=404, detail="Pasta não encontrada.")
+    fpath = FOLDERS[folder] / safe_filename(filename)
+    if not fpath.exists():
+        raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
+    cmd = [
+        "ffprobe",
+        "-v",
+        "quiet",
+        "-print_format",
+        "json",
+        "-show_format",
+        "-show_streams",
+        str(fpath.resolve()),
+    ]
+    proc = subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=build_subprocess_env(),
+    )
+    if proc.returncode != 0:
+        raise HTTPException(status_code=500, detail=f"ffprobe falhou: {proc.stderr}")
+    data = json.loads(proc.stdout)
+    streams = data.get("streams", [])
+    v_stream = next((s for s in streams if s.get("codec_type") == "video"), None)
+    a_stream = next((s for s in streams if s.get("codec_type") == "audio"), None)
+    duration = float(data.get("format", {}).get("duration", 0.0) or 0.0)
+    return {
+        "name": fpath.name,
+        "folder": folder,
+        "duration": round(duration, 3),
+        "width": int(v_stream.get("width", 0)) if v_stream else 0,
+        "height": int(v_stream.get("height", 0)) if v_stream else 0,
+        "has_audio": a_stream is not None,
+    }
+
+
+@app.post("/api/jobs/editar")
+def start_editar(req: EditarTimelineRequest) -> dict[str, Any]:
+    if req.folder not in FOLDERS:
+        raise HTTPException(status_code=404, detail="Pasta de origem não encontrada.")
+    fname = safe_filename(req.video)
+    src = FOLDERS[req.folder] / fname
+    if not src.exists():
+        raise HTTPException(status_code=404, detail=f"Vídeo não encontrado: {fname}")
+    if not req.segmentos:
+        raise HTTPException(status_code=400, detail="Adicione ao menos um segmento na timeline.")
+
+    nome_base = safe_filename(req.nome) if req.nome and req.nome.strip() else f"{src.stem}_editado"
+    nome_base = nome_base.removesuffix(".mp4")
+    out_video = FOLDERS["exportacao"] / f"{nome_base}.mp4"
+
+    audio_extra_path = None
+    if req.audio_extra and req.audio_extra_folder in FOLDERS:
+        cand = FOLDERS[req.audio_extra_folder] / safe_filename(req.audio_extra)
+        if cand.exists():
+            audio_extra_path = str(cand.resolve())
+
+    legenda_path = None
+    if req.legenda_srt and req.legenda_folder in FOLDERS:
+        cand = FOLDERS[req.legenda_folder] / safe_filename(req.legenda_srt)
+        if cand.exists():
+            legenda_path = str(cand.resolve())
+
+    spec = {
+        "video_entrada": str(src.resolve()),
+        "video_saida": str(out_video.resolve()),
+        "segmentos": [s.model_dump() for s in req.segmentos],
+        "formato": req.formato,
+        "volume": req.volume,
+        "fade": req.fade,
+        "texto_overlay": req.texto_overlay,
+        "texto_posicao": req.texto_posicao,
+        "texto_inicio": req.texto_inicio,
+        "texto_fim": req.texto_fim,
+        "audio_extra": audio_extra_path,
+        "volume_extra": req.volume_extra,
+        "legenda_srt": legenda_path,
+        "estilo_legenda": req.estilo_legenda,
+    }
+
+    spec_dir = Path(tempfile.gettempdir()) / "editor_videos_specs"
+    spec_dir.mkdir(parents=True, exist_ok=True)
+    spec_file = spec_dir / f"timeline_{uuid.uuid4().hex[:8]}.json"
+    spec_file.write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    cmd = [sys.executable, str(TIMELINE_SCRIPT_PATH), str(spec_file)]
+    return create_job(
+        f"Timeline: {nome_base}.mp4 ({len(req.segmentos)} cortes)",
+        "editar",
+        cmd,
+        [f"{nome_base}.mp4"],
+    )
 
 
 if __name__ == "__main__":

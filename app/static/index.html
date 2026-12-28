@@ -184,6 +184,165 @@
     </section>
   </main>
 
+  <!-- Editor com Timeline & Ferramentas de Corte -->
+  <section class="panel timeline-section">
+    <div class="panel-header timeline-header">
+      <div>
+        <h2>Editor com Timeline &amp; Cortes</h2>
+        <span id="tl-info" class="muted">Carregue um vídeo de "Vídeos Brutos" ou "Exportação" para cortar, aparar, acelerar e exportar</span>
+      </div>
+      <div class="tl-load-bar">
+        <select id="tl-source-select" class="tl-select"></select>
+        <button class="btn btn-secondary btn-sm" onclick="loadSelectedIntoTimeline()">Carregar na Timeline</button>
+      </div>
+    </div>
+
+    <div class="tl-workspace">
+      <!-- Monitor da Timeline -->
+      <div class="tl-monitor-col">
+        <div class="tl-video-wrap">
+          <video id="tl-video" controls></video>
+          <div id="tl-overlay-preview" class="tl-overlay-preview hidden"></div>
+        </div>
+        <div class="tl-transport">
+          <div class="tl-transport-btns">
+            <button class="btn btn-ghost btn-sm" title="Início" onclick="tlSeek(0)">⏮</button>
+            <button class="btn btn-ghost btn-sm" title="Voltar 1s" onclick="tlStep(-1)">-1s</button>
+            <button id="tl-play-btn" class="btn btn-primary btn-sm" title="Play/Pause (Espaço)" onclick="tlTogglePlay()">▶ Play</button>
+            <button class="btn btn-ghost btn-sm" title="Avançar 1s" onclick="tlStep(1)">+1s</button>
+          </div>
+          <div class="tl-timecode">
+            <span id="tl-current-time">00:00.0</span> / <span id="tl-total-time">00:00.0</span>
+            <span id="tl-out-duration" class="tl-pill-dur">Final: 0.0s</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Painel lateral de ajustes rápidos da Timeline -->
+      <div class="tl-inspector">
+        <div class="field-row">
+          <div class="field">
+            <label for="tl-out-name">Nome da exportação</label>
+            <input id="tl-out-name" type="text" placeholder="ex: corte_final_v1" />
+          </div>
+          <div class="field">
+            <label for="tl-formato">Formato</label>
+            <select id="tl-formato">
+              <option value="original">Original</option>
+              <option value="vertical">Vertical 9:16</option>
+              <option value="horizontal">Horizontal 16:9</option>
+              <option value="quadrado">Quadrado 1:1</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="tl-seg-speed">Velocidade do trecho selecionado</label>
+            <select id="tl-seg-speed" onchange="tlSetSegmentSpeed(this.value)">
+              <option value="0.5">0.5x (Câmera lenta)</option>
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1.0x (Normal)</option>
+              <option value="1.25">1.25x (Dinâmico)</option>
+              <option value="1.5">1.5x (Rápido)</option>
+              <option value="2">2.0x (Muito rápido)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tl-volume">Volume original (<span id="tl-vol-val">100%</span>)</label>
+            <input id="tl-volume" type="range" min="0" max="200" value="100" oninput="document.getElementById('tl-vol-val').textContent=this.value+'%'" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="tl-audio-extra">Áudio extra / Narração (opcional)</label>
+            <select id="tl-audio-extra">
+              <option value="">Nenhum</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tl-legenda-srt">Legenda .srt (opcional)</label>
+            <select id="tl-legenda-srt">
+              <option value="">Nenhuma</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="tl-texto">Texto / Título / CTA na tela (opcional)</label>
+          <input id="tl-texto" type="text" placeholder="ex: Link na bio! / Oferta especial" oninput="tlRenderTracks()" />
+        </div>
+
+        <div class="field-row-3">
+          <div class="field">
+            <label for="tl-texto-pos">Posição</label>
+            <select id="tl-texto-pos" onchange="tlUpdateOverlayPreview()">
+              <option value="topo">Topo</option>
+              <option value="centro">Centro</option>
+              <option value="rodape">Rodapé</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tl-texto-ini">Início (s)</label>
+            <input id="tl-texto-ini" type="number" step="0.5" min="0" value="0" oninput="tlRenderTracks()" />
+          </div>
+          <div class="field">
+            <label for="tl-texto-fim">Fim (s)</label>
+            <input id="tl-texto-fim" type="number" step="0.5" min="0" value="5" oninput="tlRenderTracks()" />
+          </div>
+        </div>
+
+        <div class="tl-export-row">
+          <label class="checkbox">
+            <input id="tl-fade" type="checkbox" />
+            Fade In / Out
+          </label>
+          <button class="btn btn-primary" onclick="tlExport()">Exportar Timeline (MP4)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra de ferramentas de corte -->
+    <div class="tl-toolbar">
+      <div class="tl-tools-group">
+        <button class="btn btn-secondary btn-sm" title="Atalho: S" onclick="tlSplitAtPlayhead()">✂ Dividir na agulha (S)</button>
+        <button class="btn btn-secondary btn-sm" title="Atalho: I" onclick="tlTrimIn()">[ Aparar Início (I)</button>
+        <button class="btn btn-secondary btn-sm" title="Atalho: O" onclick="tlTrimOut()">] Aparar Fim (O)</button>
+        <button class="btn btn-ghost btn-sm" onclick="tlMoveSelected(-1)">← Mover</button>
+        <button class="btn btn-ghost btn-sm" onclick="tlMoveSelected(1)">Mover →</button>
+        <button class="btn btn-ghost btn-sm" onclick="tlDuplicateSelected()">⧉ Duplicar</button>
+        <button class="btn btn-danger btn-sm" title="Atalho: Delete" onclick="tlDeleteSelected()">🗑 Remover Corte</button>
+        <button class="btn btn-ghost btn-sm" onclick="tlReset()">↺ Resetar</button>
+      </div>
+      <div class="tl-zoom">
+        <span class="muted">Zoom</span>
+        <input id="tl-zoom" type="range" min="1" max="5" step="0.25" value="1" oninput="tlRenderTracks()" />
+      </div>
+    </div>
+
+    <!-- Área visual das faixas da Timeline -->
+    <div class="tl-tracks-scroll">
+      <div id="tl-tracks-canvas" class="tl-tracks-canvas">
+        <div id="tl-ruler" class="tl-ruler"></div>
+        <div id="tl-playhead" class="tl-playhead" style="left: 0px;"></div>
+
+        <div class="tl-track-row">
+          <div class="tl-track-label">V1 Vídeo</div>
+          <div id="tl-track-video" class="tl-track-lane"></div>
+        </div>
+        <div class="tl-track-row">
+          <div class="tl-track-label">A1 Áudio</div>
+          <div id="tl-track-audio" class="tl-track-lane"></div>
+        </div>
+        <div class="tl-track-row">
+          <div class="tl-track-label">T1 Texto/SRT</div>
+          <div id="tl-track-text" class="tl-track-lane"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Rodapé: Gerenciador das 3 pastas -->
   <section class="folders-grid">
     <div class="panel folder-card" data-folder="brutos">
