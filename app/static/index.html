@@ -53,6 +53,10 @@
           <span class="rail-ico">T</span>
           <span>Texto</span>
         </button>
+        <button class="rail-btn" data-rail="ia" onclick="switchRail('ia')" title="Editar com IA (Prompt para o Chat)">
+          <span class="rail-ico">✨</span>
+          <span>IA</span>
+        </button>
         <button class="rail-btn" data-rail="fila" onclick="switchRail('fila')" title="Fila de render e logs ao vivo">
           <span class="rail-ico">⚡</span>
           <span>Fila</span>
@@ -173,10 +177,30 @@
               </div>
             </div>
             <div class="preset-chips">
+              <button class="chip" onclick="setTextOnPlayhead()">Na agulha (+5s)</button>
+              <button class="chip" onclick="setTextFullVideo()">Vídeo inteiro</button>
               <button class="chip" onclick="applyTextPreset('Novo lançamento!', 'topo')">Headline Topo</button>
               <button class="chip" onclick="applyTextPreset('Saiba mais no link', 'rodape')">CTA Rodapé</button>
               <button class="chip" onclick="applyTextPreset('', 'topo')">Limpar</button>
             </div>
+          </div>
+        </div>
+
+        <!-- Painel: Assistente IA -->
+        <div id="rail-ia" class="drawer-pane">
+          <div class="pane-title">✨ Editar com IA (via Chat)</div>
+          <div class="compact-form">
+            <div class="fld">
+              <label>O que você quer que a IA faça?</label>
+              <textarea id="ia-pedido" rows="5" placeholder="Ex: Crie um roteiro publicitário de 30s, gere a voz com a Francisca, corte os trechos parados e exporte em 9:16 com legendas..."></textarea>
+            </div>
+            <div class="preset-chips">
+              <button class="chip" onclick="setIaPreset('publicitario')">Anúncio 9:16 + Voz</button>
+              <button class="chip" onclick="setIaPreset('explicativo')">Explicativo + Legendas</button>
+              <button class="chip" onclick="setIaPreset('silencios')">Cortar silêncios</button>
+            </div>
+            <button class="btn-accent" onclick="copyIaPrompt()">📋 Copiar Prompt com Contexto pro Chat</button>
+            <div class="insp-sub">Cola automaticamente os vídeos da timeline, tempos e formato atual para você só dar <b>Ctrl+V</b> no chat do Antigravity.</div>
           </div>
         </div>
 

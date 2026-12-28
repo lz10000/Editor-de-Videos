@@ -181,6 +181,8 @@ async function addClipToTimeline(folder, name) {
 
   if (appState.clips.length === 1) {
     document.getElementById("project-name").value = `${name.replace(/\.[^.]+$/, "")}_editado`;
+    document.getElementById("tl-texto-ini").value = 0;
+    document.getElementById("tl-texto-fim").value = Math.max(5, Math.ceil(info.duration || 10));
     seekTimeline(0);
   }
   fetchWaveform(folder, name);
@@ -280,7 +282,8 @@ function updateMonitorOverlay() {
   const pos = document.getElementById("tl-texto-pos").value;
   const ini = Number(document.getElementById("tl-texto-ini").value) || 0;
   const fim = Number(document.getElementById("tl-texto-fim").value) || 0;
-  if (txt && appState.playhead >= ini && appState.playhead <= fim) {
+  const inRange = appState.clips.length === 0 || (appState.playhead >= ini && appState.playhead <= fim);
+  if (txt && inRange) {
     el.textContent = txt;
     el.className = `monitor-overlay pos-${pos}`;
   } else {
@@ -607,8 +610,65 @@ function deleteSelected() {
 function applyTextPreset(txt, pos) {
   document.getElementById("tl-texto").value = txt;
   document.getElementById("tl-texto-pos").value = pos;
+  if (txt) {
+    const ini = Number(document.getElementById("tl-texto-ini").value) || 0;
+    const fim = Number(document.getElementById("tl-texto-fim").value) || 0;
+    if (appState.playhead < ini || appState.playhead > fim) {
+      setTextFullVideo();
+      return;
+    }
+  }
   renderTimeline();
   updateMonitorOverlay();
+}
+
+function setTextOnPlayhead() {
+  const start = Number(appState.playhead.toFixed(1));
+  const end = Number((start + 5).toFixed(1));
+  document.getElementById("tl-texto-ini").value = start;
+  document.getElementById("tl-texto-fim").value = end;
+  renderTimeline();
+  updateMonitorOverlay();
+}
+
+function setTextFullVideo() {
+  const total = Math.max(5, Math.ceil(totalTimelineDur() || 10));
+  document.getElementById("tl-texto-ini").value = 0;
+  document.getElementById("tl-texto-fim").value = total;
+  renderTimeline();
+  updateMonitorOverlay();
+}
+
+function setIaPreset(kind) {
+  const el = document.getElementById("ia-pedido");
+  if (kind === "publicitario") {
+    el.value = "Transforme este vídeo em um anúncio dinâmico vertical (9:16), gere uma narração publicitária com voz PT-BR e adicione legendas automáticas chamativas.";
+  } else if (kind === "explicativo") {
+    el.value = "Edite como vídeo explicativo limpo, gere legendas automáticas com Whisper e melhore o ritmo removendo pausas longas.";
+  } else if (kind === "silencios") {
+    el.value = "Remova automaticamente os silêncios/pausas longas do vídeo usando FFmpeg e exporte a versão enxuta em exportação/.";
+  }
+}
+
+async function copyIaPrompt() {
+  const pedido = document.getElementById("ia-pedido").value.trim() || "Edite este vídeo deixando mais dinâmico, com voz e legendas automáticas.";
+  const clipList = appState.clips.length
+    ? appState.clips.map((c, i) => `  ${i + 1}. ${c.folder}/${c.video} (${c.start}s -> ${c.end}s, ${c.speed}x, vol ${Math.round(c.volume * 100)}%)`).join("\n")
+    : "  (nenhum clipe na timeline ainda; veja os arquivos em videos brutos/)";
+  const prompt = [
+    `Pedido de edição no projeto "${document.getElementById("project-name").value}":`,
+    pedido,
+    "",
+    `Formato selecionado: ${appState.formato}`,
+    `Clipes na timeline:\n${clipList}`,
+  ].join("\n");
+
+  try {
+    await navigator.clipboard.writeText(prompt);
+    toast("Prompt copiado! Cole (Ctrl+V) no chat do Antigravity.");
+  } catch (_) {
+    prompt("Copie o prompt abaixo:", prompt);
+  }
 }
 
 /* ===== Exportar Timeline ===== */

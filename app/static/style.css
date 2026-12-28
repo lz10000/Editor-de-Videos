@@ -599,15 +599,17 @@ textarea:focus {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.65);
+  background: rgba(0, 0, 0, 0.72);
   color: #fff;
   font-weight: 700;
-  font-size: 16px;
-  padding: 6px 14px;
-  border-radius: 6px;
+  font-size: 18px;
+  padding: 8px 16px;
+  border-radius: 8px;
   pointer-events: none;
-  max-width: 85%;
+  max-width: 88%;
   text-align: center;
+  z-index: 15;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
 }
 
 .monitor-overlay.pos-topo { top: 8%; }
