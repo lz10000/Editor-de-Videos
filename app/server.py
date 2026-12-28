@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -98,10 +99,10 @@ def build_subprocess_env() -> dict[str, str]:
     env["PYTHONUNBUFFERED"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
     if sys.platform == "win32":
+        extra_paths: list[str] = []
         try:
             import winreg
 
-            paths: list[str] = []
             for root, subkey in (
                 (winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"),
                 (winreg.HKEY_CURRENT_USER, r"Environment"),
@@ -110,14 +111,32 @@ def build_subprocess_env() -> dict[str, str]:
                     with winreg.OpenKey(root, subkey) as key:
                         val, _ = winreg.QueryValueEx(key, "Path")
                         if val:
-                            paths.append(val)
+                            extra_paths.append(val)
                 except OSError:
                     pass
-            if paths:
-                env["PATH"] = ";".join(paths) + ";" + env.get("PATH", "")
         except Exception:
             pass
+        winget_links = Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Links"
+        if winget_links.exists():
+            extra_paths.append(str(winget_links))
+        if extra_paths:
+            env["PATH"] = ";".join(extra_paths) + ";" + env.get("PATH", "")
     return env
+
+
+def find_binary(name: str) -> str:
+    env = build_subprocess_env()
+    found = shutil.which(name, path=env.get("PATH", ""))
+    if found:
+        return found
+    raise HTTPException(
+        status_code=500,
+        detail=f"Executável '{name}' não encontrado no PATH. Instale o FFmpeg (winget install Gyan.FFmpeg).",
+    )
+
+
+# Atualiza PATH do processo atual para que subprocessos encontrem FFmpeg/FFprobe recem-instalados
+os.environ["PATH"] = build_subprocess_env().get("PATH", os.environ.get("PATH", ""))
 
 
 def run_job_thread(job_id: str, cmd: list[str], expected_outputs: list[str]) -> None:
@@ -307,8 +326,12 @@ async def upload_files(folder: str, files: list[UploadFile] = File(...)) -> dict
     for f in files:
         fname = safe_filename(f.filename or "arquivo")
         dest = dest_dir / fname
-        content = await f.read()
-        dest.write_bytes(content)
+        with open(dest, "wb") as out:
+            while True:
+                chunk = await f.read(1024 * 1024)
+                if not chunk:
+                    break
+                out.write(chunk)
         saved.append(fname)
     return {"uploaded": saved}
 
@@ -458,7 +481,7 @@ def probe_media(folder: str, filename: str) -> dict[str, Any]:
     if not fpath.exists():
         raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
     cmd = [
-        "ffprobe",
+        find_binary("ffprobe"),
         "-v",
         "quiet",
         "-print_format",
@@ -512,7 +535,7 @@ def get_thumbnail(folder: str, filename: str) -> FileResponse:
     out = _cache_key(fpath, "thumb.jpg")
     if not out.exists():
         cmd = [
-            "ffmpeg",
+            find_binary("ffmpeg"),
             "-y",
             "-ss",
             "0.5",
@@ -547,7 +570,7 @@ def get_filmstrip(folder: str, filename: str) -> FileResponse:
         frames = 8
         fps = frames / dur
         cmd = [
-            "ffmpeg",
+            find_binary("ffmpeg"),
             "-y",
             "-i",
             str(fpath.resolve()),
@@ -578,7 +601,7 @@ def get_waveform(folder: str, filename: str, samples: int = 120) -> dict[str, An
         return json.loads(out.read_text(encoding="utf-8"))
 
     cmd = [
-        "ffmpeg",
+        find_binary("ffmpeg"),
         "-i",
         str(fpath.resolve()),
         "-ac",
