@@ -285,12 +285,40 @@
 
           <div class="insp-section">
             <div class="insp-row-head">
-              <span class="insp-label">◆ Keyframes (Zoom)</span>
+              <span class="insp-label">◆ Keyframes (Zoom + X / Y)</span>
               <span id="insp-zoom-label" class="insp-sub">1.00x</span>
             </div>
-            <input id="insp-zoom" type="range" min="100" max="200" value="100" oninput="previewClipZoom(this.value)" />
-            <button class="btn-kf" onclick="addKeyframeAtPlayhead()">◆ Adicionar Keyframe na agulha</button>
+            <input id="insp-zoom" type="range" min="100" max="200" value="100" oninput="previewClipTransform()" />
+
+            <div class="insp-row-head">
+              <span class="insp-sub">Horizontal (X)</span>
+              <span id="insp-x-label" class="insp-sub">0%</span>
+            </div>
+            <input id="insp-x" type="range" min="-35" max="35" value="0" oninput="previewClipTransform()" />
+
+            <div class="insp-row-head">
+              <span class="insp-sub">Vertical (Y)</span>
+              <span id="insp-y-label" class="insp-sub">0%</span>
+            </div>
+            <input id="insp-y" type="range" min="-35" max="35" value="0" oninput="previewClipTransform()" />
+
+            <div class="fld-row">
+              <button class="btn-kf" onclick="addKeyframeAtPlayhead()">◆ + Keyframe</button>
+              <button class="chip" onclick="resetTransformSliders()">Resetar</button>
+            </div>
             <div id="kf-list" class="kf-list"></div>
+          </div>
+
+          <div class="insp-section">
+            <div class="insp-label">Animações (Manim / HyperFrames)</div>
+            <div class="preset-chips">
+              <button class="chip" onclick="applyClipAnimPreset('zoom_in')">Zoom In</button>
+              <button class="chip" onclick="applyClipAnimPreset('zoom_out')">Zoom Out</button>
+              <button class="chip" onclick="applyClipAnimPreset('pan_right')">Pan Esq→Dir</button>
+              <button class="chip" onclick="applyClipAnimPreset('pan_left')">Pan Dir→Esq</button>
+              <button class="chip" onclick="applyClipAnimPreset('tilt_up')">Vertical ↑</button>
+              <button class="chip" onclick="applyClipAnimPreset('tilt_down')">Vertical ↓</button>
+            </div>
           </div>
 
           <div class="insp-section">
@@ -328,6 +356,16 @@
               <option value="red">Vermelho (Alerta)</option>
               <option value="orange">Laranja (Atenção)</option>
               <option value="purple">Roxo</option>
+            </select>
+          </div>
+          <div class="insp-section">
+            <div class="insp-label">Animação de entrada (Repos)</div>
+            <select id="ov-anim" onchange="updateSelectedOverlay()">
+              <option value="none">Nenhuma (Corte seco)</option>
+              <option value="fade_in">FadeIn (Manim Fading)</option>
+              <option value="slide_down">Slide Down (HyperFrames Bold)</option>
+              <option value="slide_up">Slide Up (HyperFrames Editorial)</option>
+              <option value="slide_left">Slide Left (Manim Movement)</option>
             </select>
           </div>
           <div class="insp-section">

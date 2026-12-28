@@ -119,6 +119,7 @@ function buildProjectPayload() {
         text: o.text,
         subtext: o.subtext || "",
         color: o.color || "blue",
+        animation: o.animation || "none",
         t_start: o.t_start,
         t_end: o.t_end,
       })),
@@ -445,6 +446,7 @@ function updateSelectedOverlay() {
   ov.text = document.getElementById("ov-text").value;
   ov.subtext = document.getElementById("ov-subtext").value;
   ov.color = document.getElementById("ov-color").value;
+  ov.animation = document.getElementById("ov-anim").value || "none";
   ov.t_start = Math.max(0, Number(document.getElementById("ov-start").value) || 0);
   ov.t_end = Math.max(ov.t_start + 0.2, Number(document.getElementById("ov-end").value) || ov.t_start + 3);
   document.getElementById("ov-sub-wrap").classList.toggle("hidden", ov.kind !== "hook");
@@ -463,26 +465,47 @@ function deleteSelectedOverlay() {
   updateMonitorOverlays();
 }
 
-/* ===== Keyframes ◆ (Zoom dinâmico com interpolação ao vivo) ===== */
-function getInterpolatedScale(clip, localTime) {
+/* ===== Keyframes ◆ (Zoom + Movimento Horizontal X e Vertical Y) ===== */
+function getInterpolatedTransform(clip, localTime) {
   const kfs = (clip.keyframes || []).slice().sort((a, b) => a.t - b.t);
-  if (!kfs.length) return 1.0;
-  if (localTime <= kfs[0].t) return kfs[0].scale;
-  if (localTime >= kfs[kfs.length - 1].t) return kfs[kfs.length - 1].scale;
+  if (!kfs.length) return { scale: 1.0, x: 0, y: 0 };
+  const norm = (k) => ({ scale: Number(k.scale ?? 1), x: Number(k.x ?? 0), y: Number(k.y ?? 0) });
+  if (localTime <= kfs[0].t) return norm(kfs[0]);
+  if (localTime >= kfs[kfs.length - 1].t) return norm(kfs[kfs.length - 1]);
   for (let i = 0; i < kfs.length - 1; i++) {
     const a = kfs[i], b = kfs[i + 1];
     if (localTime >= a.t && localTime <= b.t) {
       const p = (localTime - a.t) / Math.max(0.001, b.t - a.t);
-      return a.scale + (b.scale - a.scale) * p;
+      const na = norm(a), nb = norm(b);
+      return {
+        scale: na.scale + (nb.scale - na.scale) * p,
+        x: na.x + (nb.x - na.x) * p,
+        y: na.y + (nb.y - na.y) * p,
+      };
     }
   }
-  return 1.0;
+  return { scale: 1.0, x: 0, y: 0 };
 }
 
-function previewClipZoom(pct) {
-  const sc = (Number(pct) || 100) / 100;
-  document.getElementById("insp-zoom-label").textContent = `${sc.toFixed(2)}x`;
-  document.getElementById("monitor-video").style.transform = `scale(${sc})`;
+function applyVideoTransform(tf) {
+  document.getElementById("monitor-video").style.transform = `translate(${tf.x}%, ${tf.y}%) scale(${tf.scale})`;
+}
+
+function previewClipTransform() {
+  const scale = (Number(document.getElementById("insp-zoom").value) || 100) / 100;
+  const x = Number(document.getElementById("insp-x").value) || 0;
+  const y = Number(document.getElementById("insp-y").value) || 0;
+  document.getElementById("insp-zoom-label").textContent = `${scale.toFixed(2)}x`;
+  document.getElementById("insp-x-label").textContent = `${x}%`;
+  document.getElementById("insp-y-label").textContent = `${y}%`;
+  applyVideoTransform({ scale, x, y });
+}
+
+function resetTransformSliders() {
+  document.getElementById("insp-zoom").value = 100;
+  document.getElementById("insp-x").value = 0;
+  document.getElementById("insp-y").value = 0;
+  previewClipTransform();
 }
 
 function addKeyframeAtPlayhead() {
@@ -494,15 +517,41 @@ function addKeyframeAtPlayhead() {
   const clipStart = getClipTimelineStart(clip.id);
   const localT = Number(Math.max(0, Math.min(clipOutDur(clip), appState.playhead - clipStart)).toFixed(2));
   const scale = Number(((Number(document.getElementById("insp-zoom").value) || 100) / 100).toFixed(2));
+  const x = Number(document.getElementById("insp-x").value) || 0;
+  const y = Number(document.getElementById("insp-y").value) || 0;
 
   const existing = clip.keyframes.find((k) => Math.abs(k.t - localT) < 0.12);
-  if (existing) existing.scale = scale;
-  else clip.keyframes.push({ t: localT, scale });
+  if (existing) {
+    existing.scale = scale;
+    existing.x = x;
+    existing.y = y;
+  } else {
+    clip.keyframes.push({ t: localT, scale, x, y });
+  }
   clip.keyframes.sort((a, b) => a.t - b.t);
 
   syncInspector();
   renderTimeline();
-  toast(`◆ Keyframe salvo em ${localT}s (${scale}x).`);
+  toast(`◆ Keyframe salvo em ${localT}s (Zoom ${scale}x, X ${x}%, Y ${y}%).`);
+}
+
+function applyClipAnimPreset(preset) {
+  const clip = appState.clips.find((c) => c.id === appState.selectedId);
+  if (!clip) return toast("Selecione um clipe na timeline primeiro.");
+  const d = Number(clipOutDur(clip).toFixed(2));
+  const map = {
+    zoom_in: [{ t: 0, scale: 1.0, x: 0, y: 0 }, { t: d, scale: 1.18, x: 0, y: 0 }],
+    zoom_out: [{ t: 0, scale: 1.18, x: 0, y: 0 }, { t: d, scale: 1.0, x: 0, y: 0 }],
+    pan_right: [{ t: 0, scale: 1.22, x: -8, y: 0 }, { t: d, scale: 1.22, x: 8, y: 0 }],
+    pan_left: [{ t: 0, scale: 1.22, x: 8, y: 0 }, { t: d, scale: 1.22, x: -8, y: 0 }],
+    tilt_up: [{ t: 0, scale: 1.22, x: 0, y: 8 }, { t: d, scale: 1.22, x: 0, y: -8 }],
+    tilt_down: [{ t: 0, scale: 1.22, x: 0, y: -8 }, { t: d, scale: 1.22, x: 0, y: 8 }],
+  };
+  clip.keyframes = map[preset] || [];
+  syncInspector();
+  renderTimeline();
+  syncMonitorToPlayhead(false);
+  toast(`Animação "${preset}" aplicada ao clipe!`);
 }
 
 function removeKeyframe(idx) {
@@ -560,16 +609,17 @@ function updateMonitorOverlays() {
   const active = appState.overlays.filter((o) => appState.playhead >= o.t_start && appState.playhead <= o.t_end);
   layer.innerHTML = active
     .map((o) => {
+      const animCls = o.animation && o.animation !== "none" ? `anim-${esc(o.animation)}` : "";
       if (o.kind === "hook") {
-        return `<div class="live-hook">
+        return `<div class="live-hook ${animCls}">
           <div class="live-hook-top">${esc(o.text)}</div>
           ${o.subtext ? `<div class="live-hook-card">${esc(o.subtext)}</div>` : ""}
         </div>`;
       }
       if (o.kind === "text") {
-        return `<div class="live-textbox">${esc(o.text)}</div>`;
+        return `<div class="live-textbox ${animCls}">${esc(o.text)}</div>`;
       }
-      return `<div class="live-pill c-${esc(o.color)}"><span class="pdot"></span><span>${esc(o.text)}</span></div>`;
+      return `<div class="live-pill c-${esc(o.color)} ${animCls}"><span class="pdot"></span><span>${esc(o.text)}</span></div>`;
     })
     .join("");
 }
@@ -592,8 +642,8 @@ function syncMonitorToPlayhead(autoPlay = false) {
   const hit = getClipAtTimelineTime(appState.playhead) || getClipAtTimelineTime(0);
   if (!hit) return;
 
-  const scale = getInterpolatedScale(hit.clip, hit.localOffset);
-  videoEl.style.transform = `scale(${scale})`;
+  const tf = getInterpolatedTransform(hit.clip, hit.localOffset);
+  applyVideoTransform(tf);
   badge.textContent = `${hit.clip.video} (${hit.clip.speed}x)`;
 
   const key = `${hit.clip.folder}::${hit.clip.video}`;
@@ -658,8 +708,7 @@ function tickPlayback() {
   if (!videoEl.paused) {
     const localElapsed = (videoEl.currentTime - hit.clip.start) / (hit.clip.speed || 1);
     appState.playhead = Math.max(hit.clipStart, hit.clipStart + localElapsed);
-    const sc = getInterpolatedScale(hit.clip, localElapsed);
-    videoEl.style.transform = `scale(${sc})`;
+    applyVideoTransform(getInterpolatedTransform(hit.clip, localElapsed));
     if (videoEl.currentTime >= hit.clip.end - 0.04) {
       const nextTime = hit.clipStart + hit.clipDur + 0.01;
       if (nextTime >= totalTimelineDur()) {
@@ -852,7 +901,7 @@ function syncInspector() {
     document.querySelectorAll(".speed-pill").forEach((b) => b.classList.toggle("active", Number(b.dataset.speed) === Number(c.speed)));
     const kfEl = document.getElementById("kf-list");
     kfEl.innerHTML = (c.keyframes || [])
-      .map((k, idx) => `<div class="kf-row"><span>◆ ${k.t}s · Zoom ${k.scale}x</span><button class="chip" onclick="removeKeyframe(${idx})">×</button></div>`)
+      .map((k, idx) => `<div class="kf-row"><span>◆ ${k.t}s · ${k.scale ?? 1}x · X:${k.x ?? 0}% Y:${k.y ?? 0}%</span><button class="chip" onclick="removeKeyframe(${idx})">×</button></div>`)
       .join("");
   } else if (appState.selectedType === "overlay") {
     const o = appState.overlays.find((x) => x.id === appState.selectedId);
@@ -863,6 +912,7 @@ function syncInspector() {
     document.getElementById("ov-subtext").value = o.subtext || "";
     document.getElementById("ov-sub-wrap").classList.toggle("hidden", o.kind !== "hook");
     document.getElementById("ov-color").value = o.color || "blue";
+    document.getElementById("ov-anim").value = o.animation || "none";
     document.getElementById("ov-start").value = o.t_start;
     document.getElementById("ov-end").value = o.t_end;
   } else {

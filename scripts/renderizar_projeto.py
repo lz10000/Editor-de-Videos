@@ -2,8 +2,10 @@
 Renderizador de Arquivo de Projeto Editavel (.edproj.json) com FFmpeg.
 
 Suporta:
-- Multi-clipe na faixa V1 com trim (start/end), velocidade, volume e KEYFRAMES (scale/zoom, x, y)
-- Faixa T1 de Overlays editaveis: Hook, Pilula arredondada colorida e Texto livre
+- Multi-clipe na faixa V1 com trim, velocidade, volume e KEYFRAMES de Zoom + Movimento Horizontal (X) e Vertical (Y)
+- Preserva proporcao real sem distorcao (setsar=1 + fit/cover)
+- Faixa T1 de Overlays editaveis (Hook, Pilula, Texto) com auto-ajuste de fonte para nunca vazar do card
+- Animacoes de entrada nos overlays (FadeIn, Slide Down, Slide Up, Slide Left, Pop)
 - Barra de progresso verde animada (opcional)
 - Faixa A1 de multiplos audios/narracoes posicionados no tempo (t_start)
 - Legendas (.ass ou .srt)
@@ -113,81 +115,110 @@ def probe_media(path: Path) -> dict[str, Any]:
 def get_font(size: int) -> ImageFont.FreeTypeFont:
     for p in ("C:/Windows/Fonts/ariblk.ttf", "C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/segoeuib.ttf"):
         if Path(p).exists():
-            return ImageFont.truetype(p, size)
+            return ImageFont.truetype(p, max(12, size))
     return ImageFont.load_default()
+
+
+def fit_font(draw: ImageDraw.ImageDraw, text: str, start_size: int, max_width: int, min_size: int = 18) -> tuple[ImageFont.FreeTypeFont, int, int]:
+    """Reduz automaticamente o tamanho da fonte ate o texto caber com folga dentro do card."""
+    sz = start_size
+    while sz >= min_size:
+        f = get_font(sz)
+        tb = draw.textbbox((0, 0), text, font=f)
+        tw, th = tb[2] - tb[0], tb[3] - tb[1]
+        if tw <= max_width:
+            return f, tw, th
+        sz -= 2
+    f = get_font(min_size)
+    tb = draw.textbbox((0, 0), text, font=f)
+    return f, tb[2] - tb[0], tb[3] - tb[1]
 
 
 def draw_hook_png(w: int, top_text: str, card_text: str, color_key: str, out_path: Path) -> None:
     rgb = CORES_PILULA.get(color_key, CORES_PILULA["red"])
-    img = Image.new("RGBA", (w, 520), (0, 0, 0, 0))
+    canvas_h = max(320, int(w * 0.48))
+    img = Image.new("RGBA", (w, canvas_h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
 
-    f_big = get_font(max(64, int(w * 0.102)))
-    tb = draw.textbbox((0, 0), top_text, font=f_big)
-    tw = tb[2] - tb[0]
+    f_big, tw, th = fit_font(draw, top_text, int(w * 0.10), int(w * 0.88), min_size=28)
+    stroke_w = max(4, int(w * 0.009))
     draw.text(
-        ((w - tw) // 2, 55),
+        ((w - tw) // 2, int(canvas_h * 0.08)),
         top_text,
         font=f_big,
         fill=(255, 224, 38, 255),
-        stroke_width=10,
+        stroke_width=stroke_w,
         stroke_fill=(15, 15, 20, 255),
     )
 
     if card_text:
-        cw_box = int(w * 0.80)
-        ch_box = 165
+        cw_box = int(w * 0.82)
+        ch_box = max(92, int(w * 0.145))
         card = Image.new("RGBA", (cw_box, ch_box), (0, 0, 0, 0))
         cd = ImageDraw.Draw(card)
-        cd.rounded_rectangle((10, 10, cw_box - 10, ch_box - 10), radius=24, fill=(255, 255, 255, 255), outline=(*rgb, 255), width=9)
-        f_card = get_font(max(40, int(w * 0.06)))
-        cb = cd.textbbox((0, 0), card_text, font=f_card)
-        cd.text(((cw_box - (cb[2] - cb[0])) // 2, (ch_box - (cb[3] - cb[1])) // 2 - 6), card_text, font=f_card, fill=(*rgb, 255))
+        border_w = max(4, int(w * 0.008))
+        cd.rounded_rectangle(
+            (8, 8, cw_box - 8, ch_box - 8),
+            radius=max(14, int(ch_box * 0.18)),
+            fill=(255, 255, 255, 255),
+            outline=(*rgb, 255),
+            width=border_w,
+        )
+        f_card, ctw, cth = fit_font(cd, card_text, int(w * 0.058), cw_box - 64, min_size=20)
+        cd.text(((cw_box - ctw) // 2, (ch_box - cth) // 2 - 4), card_text, font=f_card, fill=(*rgb, 255))
         rot = card.rotate(2.0, resample=Image.BICUBIC, expand=True)
-        img.alpha_composite(rot, ((w - rot.width) // 2, 210))
+        img.alpha_composite(rot, ((w - rot.width) // 2, int(canvas_h * 0.08) + th + 28))
 
     img.save(out_path)
 
 
 def draw_pill_png(w: int, text: str, color_key: str, out_path: Path) -> None:
     rgb = CORES_PILULA.get(color_key, CORES_PILULA["blue"])
-    img = Image.new("RGBA", (w, 160), (0, 0, 0, 0))
+    canvas_h = max(120, int(w * 0.15))
+    img = Image.new("RGBA", (w, canvas_h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
 
-    font = get_font(max(28, int(w * 0.038)))
-    tb = draw.textbbox((0, 0), text, font=font)
-    tw, th = tb[2] - tb[0], tb[3] - tb[1]
+    pad_x = max(24, int(w * 0.036))
+    dot_r = max(9, int(w * 0.013))
+    gap = max(12, int(w * 0.018))
+    max_text_w = int(w * 0.88) - pad_x * 2 - dot_r * 2 - gap
 
-    pad_x, dot_r, gap = 42, 14, 20
-    pill_w = min(w - 50, tw + pad_x * 2 + dot_r * 2 + gap)
-    pill_h = 92
-    x0, y0 = (w - pill_w) // 2, 32
+    font, tw, th = fit_font(draw, text, int(w * 0.038), max_text_w, min_size=16)
+    pill_w = min(int(w * 0.92), tw + pad_x * 2 + dot_r * 2 + gap)
+    pill_h = max(58, th + 38)
+    x0 = (w - pill_w) // 2
+    y0 = (canvas_h - pill_h) // 2
     x1, y1 = x0 + pill_w, y0 + pill_h
 
-    shadow = Image.new("RGBA", (w, 160), (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).rounded_rectangle((x0, y0 + 7, x1, y1 + 7), radius=pill_h // 2, fill=(0, 0, 0, 120))
-    img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(7)))
+    shadow = Image.new("RGBA", (w, canvas_h), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle((x0, y0 + 6, x1, y1 + 6), radius=pill_h // 2, fill=(0, 0, 0, 120))
+    img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(6)))
 
     draw = ImageDraw.Draw(img)
-    draw.rounded_rectangle((x0, y0, x1, y1), radius=pill_h // 2, fill=(255, 255, 255, 252), outline=(*rgb, 255), width=6)
+    draw.rounded_rectangle(
+        (x0, y0, x1, y1),
+        radius=pill_h // 2,
+        fill=(255, 255, 255, 252),
+        outline=(*rgb, 255),
+        width=max(4, int(w * 0.0055)),
+    )
     cx, cy = x0 + pad_x + dot_r, (y0 + y1) // 2
     draw.ellipse((cx - dot_r, cy - dot_r, cx + dot_r, cy + dot_r), fill=(*rgb, 255))
-    draw.text((cx + dot_r + gap, (y0 + y1 - th) // 2 - 4), text, font=font, fill=(22, 24, 34, 255))
+    draw.text((cx + dot_r + gap, (y0 + y1 - th) // 2 - 3), text, font=font, fill=(22, 24, 34, 255))
     img.save(out_path)
 
 
 def draw_text_box_png(w: int, text: str, color_key: str, out_path: Path) -> None:
-    img = Image.new("RGBA", (w, 150), (0, 0, 0, 0))
+    canvas_h = max(120, int(w * 0.14))
+    img = Image.new("RGBA", (w, canvas_h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    font = get_font(max(32, int(w * 0.044)))
-    tb = draw.textbbox((0, 0), text, font=font)
-    tw, th = tb[2] - tb[0], tb[3] - tb[1]
-    pad_x, pad_y = 32, 20
-    bw, bh = min(w - 40, tw + pad_x * 2), th + pad_y * 2
-    x0, y0 = (w - bw) // 2, (150 - bh) // 2
-    draw.rounded_rectangle((x0, y0, x0 + bw, y0 + bh), radius=18, fill=(10, 10, 16, 190))
+    pad_x, pad_y = 28, 18
+    font, tw, th = fit_font(draw, text, int(w * 0.044), int(w * 0.88) - pad_x * 2, min_size=18)
+    bw, bh = min(int(w * 0.92), tw + pad_x * 2), th + pad_y * 2
+    x0, y0 = (w - bw) // 2, (canvas_h - bh) // 2
+    draw.rounded_rectangle((x0, y0, x0 + bw, y0 + bh), radius=16, fill=(10, 10, 16, 195))
     fill_rgb = (255, 224, 38, 255) if color_key == "orange" else (255, 255, 255, 255)
-    draw.text(((w - tw) // 2, y0 + pad_y - 4), text, font=font, fill=fill_rgb)
+    draw.text(((w - tw) // 2, y0 + pad_y - 3), text, font=font, fill=fill_rgb)
     img.save(out_path)
 
 
@@ -204,45 +235,70 @@ def build_atempo_chain(speed: float) -> str:
     return ",".join(parts)
 
 
-def build_keyframe_scale_filter(kfs: list[dict[str, Any]], w: int, h: int) -> str:
-    """Converte keyframes de scale/zoom em filtro zoompan suave (ou scale+crop estatico se 1 kf)."""
+def build_keyframe_motion_filter(kfs: list[dict[str, Any]], w: int, h: int, fps: int = 30) -> str:
+    """
+    Aplica keyframes de Zoom (scale) + Movimento Horizontal (x%) + Movimento Vertical (y%).
+    Mantem sempre a proporcao exata (setsar=1) sem distorcer o video.
+    """
     if not kfs:
         return ""
     sorted_kfs = sorted(kfs, key=lambda k: float(k.get("t", 0.0)))
+
+    def clamp_kf(k: dict[str, Any]) -> tuple[float, float, float, float]:
+        t = max(0.0, float(k.get("t", 0.0)))
+        sc = max(1.0, min(2.5, float(k.get("scale", 1.0))))
+        x_pct = max(-40.0, min(40.0, float(k.get("x", 0.0))))
+        y_pct = max(-40.0, min(40.0, float(k.get("y", 0.0))))
+        # Se houver deslocamento X ou Y sem zoom, aplica zoom minimo para ter margem de pan sem borda preta
+        if (abs(x_pct) > 0.5 or abs(y_pct) > 0.5) and sc < 1.15:
+            sc = max(sc, 1.0 + (max(abs(x_pct), abs(y_pct)) / 50.0) + 0.05)
+        return t, sc, x_pct, y_pct
+
     if len(sorted_kfs) == 1:
-        sc = max(1.0, min(2.5, float(sorted_kfs[0].get("scale", 1.0))))
-        if abs(sc - 1.0) < 0.01:
+        _, sc, x_pct, y_pct = clamp_kf(sorted_kfs[0])
+        if abs(sc - 1.0) < 0.01 and abs(x_pct) < 0.5 and abs(y_pct) < 0.5:
             return ""
         sw = int(w * sc)
         sh = int(h * sc)
         sw += sw % 2
         sh += sh % 2
-        ox = int((sw - w) / 2 - float(sorted_kfs[0].get("x", 0.0)))
-        oy = int((sh - h) / 2 - float(sorted_kfs[0].get("y", 0.0)))
-        ox = max(0, min(sw - w, ox))
-        oy = max(0, min(sh - h, oy))
-        return f",scale={sw}:{sh},crop={w}:{h}:{ox}:{oy}"
+        cx = (sw - w) / 2.0 - (x_pct / 100.0) * w
+        cy = (sh - h) / 2.0 - (y_pct / 100.0) * h
+        ox = int(max(0, min(sw - w, cx)))
+        oy = int(max(0, min(sh - h, cy)))
+        return f",scale={sw}:{sh},crop={w}:{h}:{ox}:{oy},setsar=1"
 
-    # Interpolacao linear entre primeiro e ultimo keyframe via zoompan a 30fps
-    k0, k1 = sorted_kfs[0], sorted_kfs[-1]
-    t0, t1 = float(k0.get("t", 0.0)), max(float(k0.get("t", 0.0)) + 0.1, float(k1.get("t", 1.0)))
-    s0 = max(1.0, min(2.5, float(k0.get("scale", 1.0))))
-    s1 = max(1.0, min(2.5, float(k1.get("scale", 1.0))))
-    if abs(s1 - s0) < 0.01 and abs(s0 - 1.0) < 0.01:
+    t0, s0, x0, y0 = clamp_kf(sorted_kfs[0])
+    t1, s1, x1, y1 = clamp_kf(sorted_kfs[-1])
+    if t1 <= t0 + 0.05:
+        t1 = t0 + 0.5
+
+    if (
+        abs(s0 - 1.0) < 0.01
+        and abs(s1 - 1.0) < 0.01
+        and abs(x0) < 0.5
+        and abs(x1) < 0.5
+        and abs(y0) < 0.5
+        and abs(y1) < 0.5
+    ):
         return ""
-    # zoompan d=1 mantem 1 frame de saida por frame de entrada
-    z_expr = f"if(lt(it,{t0:.2f}),{s0:.3f},if(gt(it,{t1:.2f}),{s1:.3f},{s0:.3f}+({s1-s0:.3f})*(it-{t0:.2f})/{t1-t0:.2f}))"
-    return f",zoompan=z='{z_expr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={w}x{h}:fps=30"
+
+    dt = t1 - t0
+    p_expr = f"clip((it-{t0:.3f})/{dt:.3f},0,1)"
+    z_expr = f"({s0:.3f}+({s1-s0:.3f})*{p_expr})"
+    # Offset horizontal/vertical em pixels relativos ao centro, limitado dentro da imagem
+    dx_expr = f"({x0/100.0:.4f}+({(x1-x0)/100.0:.4f})*{p_expr})*iw"
+    dy_expr = f"({y0/100.0:.4f}+({(y1-y0)/100.0:.4f})*{p_expr})*ih"
+    x_expr = f"clip(iw/2-(iw/zoom/2)-({dx_expr}),0,iw-iw/zoom)"
+    y_expr = f"clip(ih/2-(ih/zoom/2)-({dy_expr}),0,ih-ih/zoom)"
+    return f",zoompan=z='{z_expr}':x='{x_expr}':y='{y_expr}':d=1:s={w}x{h}:fps={fps},setsar=1"
 
 
 def renderizar_projeto(project_path: Path, out_override: Path | None = None) -> Path:
     ffmpeg = find_bin("ffmpeg")
     proj = json.loads(project_path.read_text(encoding="utf-8-sig"))
     meta = proj.get("meta", {})
-    w = int(meta.get("width", 1080))
-    h = int(meta.get("height", 1920))
-    w += w % 2
-    h += h % 2
+    formato = meta.get("formato", "original")
     fps = int(meta.get("fps", 30))
     progress_bar = bool(meta.get("progress_bar", False))
     fade = bool(meta.get("fade", False))
@@ -264,7 +320,6 @@ def renderizar_projeto(project_path: Path, out_override: Path | None = None) -> 
         tmp = Path(tmp_dir)
         cmd: list[str] = [ffmpeg, "-y"]
 
-        # Inputs de video (deduplicados)
         v_paths: list[Path] = []
         v_map_idx: dict[str, int] = {}
         v_info: dict[str, dict[str, Any]] = {}
@@ -277,9 +332,22 @@ def renderizar_projeto(project_path: Path, out_override: Path | None = None) -> 
                 v_info[k] = probe_media(p)
                 cmd.extend(["-i", str(p)])
 
+        # Define resolucao final respeitando formato original sem distorcer
+        if formato == "vertical":
+            w, h = 1080, 1920
+        elif formato == "horizontal":
+            w, h = 1920, 1080
+        elif formato == "quadrado":
+            w, h = 1080, 1080
+        else:
+            first_info = v_info[str(v_paths[0])]
+            w = int(meta.get("width") or first_info["width"] or 1080)
+            h = int(meta.get("height") or first_info["height"] or 1920)
+        w += w % 2
+        h += h % 2
+
         next_idx = len(v_paths)
 
-        # Inputs de audio da faixa A1
         a_inputs: list[tuple[int, dict[str, Any]]] = []
         for ac in audio_clips:
             try:
@@ -290,7 +358,6 @@ def renderizar_projeto(project_path: Path, out_override: Path | None = None) -> 
             a_inputs.append((next_idx, ac))
             next_idx += 1
 
-        # Inputs de PNGs de overlays (Hook / Pilula / Texto)
         ov_inputs: list[tuple[int, dict[str, Any], int]] = []
         for idx, ov in enumerate(overlays):
             txt = (ov.get("text") or "").strip()
@@ -301,13 +368,13 @@ def renderizar_projeto(project_path: Path, out_override: Path | None = None) -> 
             color = ov.get("color", "blue")
             if kind == "hook":
                 draw_hook_png(w, txt, ov.get("subtext", ""), color, png_path)
-                y_pos = int(ov.get("y", 105))
+                y_pos = int(ov.get("y", int(h * 0.055)))
             elif kind == "text":
                 draw_text_box_png(w, txt, color, png_path)
                 y_pos = int(ov.get("y", int(h * 0.72)))
             else:
                 draw_pill_png(w, txt, color, png_path)
-                y_pos = int(ov.get("y", 125))
+                y_pos = int(ov.get("y", int(h * 0.065)))
             cmd.extend(["-i", str(png_path)])
             ov_inputs.append((next_idx, ov, y_pos))
             next_idx += 1
@@ -332,11 +399,15 @@ def renderizar_projeto(project_path: Path, out_override: Path | None = None) -> 
             total_dur += seg_dur
             valid_clips += 1
 
-            kf_filter = build_keyframe_scale_filter(c.get("keyframes") or [], w, h)
+            # Fit limpo sem distorcao: preserva proporcao original com pad preto suave se aspect ratio diferir
+            fit_filter = (
+                f"scale={w}:{h}:force_original_aspect_ratio=decrease,"
+                f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1"
+            )
+            kf_filter = build_keyframe_motion_filter(c.get("keyframes") or [], w, h, fps=fps)
             fc.append(
                 f"[{in_i}:v]trim=start={start:.3f}:end={end:.3f},setpts=(PTS-STARTPTS)/{speed:.4f},"
-                f"fps={fps},scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1"
-                f"{kf_filter},format=yuv420p[v{i}]"
+                f"fps={fps},{fit_filter}{kf_filter},format=yuv420p[v{i}]"
             )
             if info["has_audio"] and vol > 0.001:
                 atempo = build_atempo_chain(speed)
@@ -356,31 +427,49 @@ def renderizar_projeto(project_path: Path, out_override: Path | None = None) -> 
         fc.append(f"{''.join(concat_in)}concat=n={valid_clips}:v=1:a=1[vcat][acat]")
         cur_v = "vcat"
 
-        # Barra de progresso verde animada (opcional, estilo referencia)
         if progress_bar:
-            bar_x, bar_y, bar_w, bar_h = 60, 58, w - 120, 22
+            bar_x = int(w * 0.055)
+            bar_y = int(h * 0.028)
+            bar_w = w - bar_x * 2
+            bar_h = max(14, int(h * 0.011))
             fc.append(
                 f"[{cur_v}]"
-                f"drawbox=x=0:y=0:w={w}:h=300:color=black@0.26:t=fill,"
-                f"drawbox=x=0:y={h-500}:w={w}:h=500:color=black@0.30:t=fill,"
                 f"drawbox=x={bar_x}:y={bar_y}:w={bar_w}:h={bar_h}:color=black@0.55:t=fill[vbg];"
                 f"color=c=black@0.0:s={bar_w}x{bar_h}:r={fps}:d={total_dur:.3f},format=rgba[bc];"
                 f"color=c=#22c55e@0.95:s={bar_w}x{bar_h}:r={fps}:d={total_dur:.3f},format=rgba[bf];"
                 f"[bc][bf]overlay=x='-{bar_w}+{bar_w}*t/{total_dur:.3f}':y=0:shortest=1[ba];"
                 f"[vbg][ba]overlay=x={bar_x}:y={bar_y}:shortest=1,"
-                f"drawbox=x={bar_x}:y={bar_y}:w={bar_w}:h={bar_h}:color=white@0.9:t=3[vbar]"
+                f"drawbox=x={bar_x}:y={bar_y}:w={bar_w}:h={bar_h}:color=white@0.9:t=2[vbar]"
             )
             cur_v = "vbar"
 
-        # Overlays (Hooks, Pilulas, Textos)
+        # Overlays com animacoes de entrada (HyperFrames / Manim)
         for k, (in_i, ov, y_pos) in enumerate(ov_inputs):
             nxt = f"vov{k}"
             t0 = float(ov.get("t_start", 0.0))
             t1 = float(ov.get("t_end", total_dur))
-            fc.append(f"[{cur_v}][{in_i}:v]overlay=x=0:y={y_pos}:enable='between(t,{t0:.3f},{t1:.3f})'[{nxt}]")
+            anim = ov.get("animation", "none")
+            x_expr = "0"
+            y_expr = str(y_pos)
+            ov_src = f"[{in_i}:v]"
+
+            if anim == "slide_down":
+                y_expr = f"{y_pos}-90*(1-clip((t-{t0:.3f})/0.30,0,1))"
+            elif anim == "slide_up":
+                y_expr = f"{y_pos}+90*(1-clip((t-{t0:.3f})/0.30,0,1))"
+            elif anim == "slide_left":
+                x_expr = f"-240*(1-clip((t-{t0:.3f})/0.30,0,1))"
+            elif anim == "fade_in":
+                ov_lbl = f"ovf{k}"
+                fc.append(f"[{in_i}:v]format=rgba,fade=t=in:st={t0:.3f}:d=0.35:alpha=1[{ov_lbl}]")
+                ov_src = f"[{ov_lbl}]"
+
+            fc.append(
+                f"[{cur_v}]{ov_src}overlay=x='{x_expr}':y='{y_expr}':"
+                f"enable='between(t,{t0:.3f},{t1:.3f})'[{nxt}]"
+            )
             cur_v = nxt
 
-        # Legendas (.ass ou .srt)
         if subtitle_cfg and subtitle_cfg.get("file"):
             try:
                 sp = resolve_media_path(subtitle_cfg.get("folder"), subtitle_cfg["file"]).resolve()
@@ -402,7 +491,6 @@ def renderizar_projeto(project_path: Path, out_override: Path | None = None) -> 
             fc.append(f"[{cur_v}]fade=t=in:st=0:d=0.45,fade=t=out:st={total_dur-0.45:.2f}:d=0.45[vfade]")
             cur_v = "vfade"
 
-        # Mixagem da faixa A1 (audios/narracoes posicionados no tempo)
         if a_inputs:
             mix_labels = ["[acat]"]
             for k, (in_i, ac) in enumerate(a_inputs):
@@ -446,7 +534,7 @@ def renderizar_projeto(project_path: Path, out_override: Path | None = None) -> 
             ]
         )
 
-        print(f"[Projeto] Renderizando '{nome}' ({valid_clips} clipes, {len(ov_inputs)} overlays, {len(a_inputs)} audios, ~{total_dur:.1f}s)...")
+        print(f"[Projeto] Renderizando '{nome}' ({valid_clips} clipes, {len(ov_inputs)} overlays, {w}x{h}, ~{total_dur:.1f}s)...")
         proc = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True, encoding="utf-8", errors="replace")
         if proc.returncode != 0:
             print(proc.stderr, file=sys.stderr)

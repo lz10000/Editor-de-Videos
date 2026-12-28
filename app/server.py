@@ -748,7 +748,7 @@ def get_filmstrip(folder: str, filename: str) -> FileResponse:
             "-i",
             str(fpath.resolve()),
             "-vf",
-            f"fps={fps:.4f},scale=120:68:force_original_aspect_ratio=increase,crop=120:68,tile={frames}x1",
+            f"fps={fps:.4f},scale=-2:68,tile={frames}x1",
             "-frames:v",
             "1",
             "-q:v",
