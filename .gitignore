@@ -1,0 +1,37 @@
+# Ambiente Python e temporarios
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.tmp/
+temp/
+*.log
+
+# Repositorios externos clonados localmente (evita conflito de .git aninhado)
+FFmpeg/
+edge-tts/
+hyperframes/
+manim/
+whisper/
+
+# Midias pesadas (mantem apenas .gitkeep e arquivos de texto/briefing)
+videos brutos/*
+!videos brutos/.gitkeep
+!videos brutos/*.txt
+!videos brutos/*.md
+
+exportação/*
+!exportação/.gitkeep
+
+referencia de estilo/*.mp4
+referencia de estilo/*.mov
+referencia de estilo/*.mkv
+referencia de estilo/*.avi
+referencia de estilo/*.webm
+referencia de estilo/*.wav
+referencia de estilo/*.mp3
+referencia de estilo/*.zip
+
+# Arquivos do sistema
+.DS_Store
+Thumbs.db
