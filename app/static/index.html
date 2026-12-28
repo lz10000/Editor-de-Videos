@@ -8,11 +8,12 @@
 </head>
 <body>
   <div class="nle-shell">
-    <!-- Topbar compacta estilo CapCut / Premiere -->
+    <!-- Topbar -->
     <header class="nle-topbar">
       <div class="top-left">
         <div class="logo-mark">▶</div>
-        <input id="project-name" class="project-name-input" type="text" value="meu_video_v1" title="Nome do arquivo ao exportar" />
+        <input id="project-name" class="project-name-input" type="text" value="meu_video_v1" title="Nome do projeto (.edproj.json)" />
+        <button class="btn-save" onclick="saveCurrentProject()" title="Salvar arquivo de projeto editável (.edproj.json)">💾 Salvar Projeto</button>
       </div>
 
       <div class="top-center">
@@ -29,19 +30,27 @@
           <span class="dot"></span>
           <span id="status-text">Pronto</span>
         </button>
-        <button class="btn-export" onclick="exportTimeline()">Exportar MP4</button>
+        <button class="btn-export" onclick="exportProject()">Exportar MP4</button>
       </div>
     </header>
 
-    <!-- Workspace Superior: Rail + Painel Esquerdo | Monitor Central | Inspetor Direito -->
+    <!-- Workspace Superior -->
     <div class="nle-middle">
       <!-- Rail de ícones -->
       <nav class="nle-rail">
-        <button class="rail-btn active" data-rail="midia" onclick="switchRail('midia')" title="Mídia (Brutos, Referência, Exportação)">
+        <button class="rail-btn active" data-rail="projetos" onclick="switchRail('projetos')" title="Projetos Editáveis (.edproj.json)">
+          <span class="rail-ico">📁</span>
+          <span>Projetos</span>
+        </button>
+        <button class="rail-btn" data-rail="midia" onclick="switchRail('midia')" title="Mídia (Brutos, Referência, Exportação)">
           <span class="rail-ico">🎬</span>
           <span>Mídia</span>
         </button>
-        <button class="rail-btn" data-rail="voz" onclick="switchRail('voz')" title="Gerar Narração (Edge TTS)">
+        <button class="rail-btn" data-rail="pilulas" onclick="switchRail('pilulas')" title="Hooks, Pílulas e Textos na faixa T1">
+          <span class="rail-ico">🏷</span>
+          <span>Pílulas</span>
+        </button>
+        <button class="rail-btn" data-rail="voz" onclick="switchRail('voz')" title="Gerar Voz IA (Edge TTS)">
           <span class="rail-ico">🎙</span>
           <span>Voz IA</span>
         </button>
@@ -49,13 +58,9 @@
           <span class="rail-ico">💬</span>
           <span>Legendas</span>
         </button>
-        <button class="rail-btn" data-rail="texto" onclick="switchRail('texto')" title="Texto / CTA na tela">
-          <span class="rail-ico">T</span>
-          <span>Texto</span>
-        </button>
-        <button class="rail-btn" data-rail="ia" onclick="switchRail('ia')" title="Editar com IA (Prompt para o Chat)">
-          <span class="rail-ico">✨</span>
-          <span>IA</span>
+        <button class="rail-btn" data-rail="ferramentas" onclick="switchRail('ferramentas')" title="Ferramentas dos Repositórios + IA">
+          <span class="rail-ico">🛠</span>
+          <span>Tools/IA</span>
         </button>
         <button class="rail-btn" data-rail="fila" onclick="switchRail('fila')" title="Fila de render e logs ao vivo">
           <span class="rail-ico">⚡</span>
@@ -65,25 +70,44 @@
 
       <!-- Drawer Esquerdo -->
       <aside class="nle-drawer">
+        <!-- Painel: Projetos Editáveis -->
+        <div id="rail-projetos" class="drawer-pane active">
+          <div class="pane-head-row">
+            <div class="pane-title">Projetos Editáveis</div>
+            <button class="chip" onclick="newEmptyProject()">+ Novo</button>
+          </div>
+          <div class="insp-sub">Cada projeto salva clipes, cortes, keyframes, pílulas, áudios e legendas em <code>projetos/*.edproj.json</code>.</div>
+          <div id="projects-list" class="projects-stack"></div>
+        </div>
+
         <!-- Painel: Mídia -->
-        <div id="rail-midia" class="drawer-pane active">
+        <div id="rail-midia" class="drawer-pane">
           <div class="subtabs">
             <button class="subtab active" data-folder="brutos" onclick="switchMediaFolder('brutos')">Brutos</button>
             <button class="subtab" data-folder="referencia" onclick="switchMediaFolder('referencia')">Referência</button>
             <button class="subtab" data-folder="exportacao" onclick="switchMediaFolder('exportacao')">Exportação</button>
           </div>
-
           <label class="drop-upload" id="drop-upload">
             <span>+ Importar arquivos (ou arraste aqui)</span>
             <input type="file" multiple hidden onchange="uploadToActiveFolder(this.files)" />
           </label>
-
           <div id="media-grid" class="media-grid"></div>
         </div>
 
-        <!-- Painel: Voz IA -->
+        <!-- Painel: Pílulas, Hooks & Textos -->
+        <div id="rail-pilulas" class="drawer-pane">
+          <div class="pane-title">Hooks, Pílulas &amp; Textos (Faixa T1)</div>
+          <div class="preset-chips">
+            <button class="chip chip-accent" onclick="addOverlayAtPlayhead('pill')">+ Pílula</button>
+            <button class="chip chip-accent" onclick="addOverlayAtPlayhead('hook')">+ Hook</button>
+            <button class="chip chip-accent" onclick="addOverlayAtPlayhead('text')">+ Texto</button>
+          </div>
+          <div id="overlays-list" class="overlays-stack"></div>
+        </div>
+
+        <!-- Painel: Voz IA (Edge TTS) -->
         <div id="rail-voz" class="drawer-pane">
-          <div class="pane-title">Gerar Narração PT-BR</div>
+          <div class="pane-title">Gerar Narração PT-BR (Edge TTS)</div>
           <form id="form-voz" class="compact-form">
             <div class="fld">
               <label>Nome do áudio</label>
@@ -91,18 +115,18 @@
             </div>
             <div class="fld">
               <label>Roteiro</label>
-              <textarea id="voz-texto" rows="6" required placeholder="Escreva o roteiro explicativo ou publicitário..."></textarea>
+              <textarea id="voz-texto" rows="5" required placeholder="Escreva o roteiro explicativo ou publicitário..."></textarea>
             </div>
             <div class="fld">
-              <label>Voz (Edge TTS)</label>
+              <label>Voz</label>
               <select id="voz-select"></select>
             </div>
             <div class="fld">
               <label>Velocidade</label>
               <select id="voz-velocidade">
                 <option value="-10%">-10% (Calma)</option>
-                <option value="+0%" selected>Normal (0%)</option>
-                <option value="+8%">+8% (Publicitária)</option>
+                <option value="+0%">Normal (0%)</option>
+                <option value="+10%" selected>+10% (Dinâmica)</option>
                 <option value="+15%">+15% (Rápida)</option>
               </select>
             </div>
@@ -110,7 +134,7 @@
           </form>
         </div>
 
-        <!-- Painel: Legendas Whisper -->
+        <!-- Painel: Legendas (Whisper) -->
         <div id="rail-legendas" class="drawer-pane">
           <div class="pane-title">Legendas Automáticas (Whisper)</div>
           <form id="form-legendar" class="compact-form">
@@ -128,7 +152,7 @@
               </select>
             </div>
             <div class="fld">
-              <label>Estilo da legenda</label>
+              <label>Estilo</label>
               <select id="leg-estilo">
                 <option value="publicitario">Publicitário (Amarelo + borda)</option>
                 <option value="explicativo">Explicativo (Branco limpo)</option>
@@ -140,67 +164,49 @@
             </label>
             <button type="submit" class="btn-accent">Transcrever com Whisper</button>
           </form>
-
           <div class="divider"></div>
           <div class="fld">
-            <label>Legenda ativa na Timeline (.srt)</label>
-            <select id="tl-legenda-srt" onchange="renderTimeline()">
+            <label>Legenda ativa no Projeto (.ass / .srt)</label>
+            <select id="tl-legenda-srt" onchange="onSubtitleChange()">
               <option value="">Nenhuma</option>
             </select>
           </div>
         </div>
 
-        <!-- Painel: Texto / CTA -->
-        <div id="rail-texto" class="drawer-pane">
-          <div class="pane-title">Texto / Título / CTA na Tela</div>
-          <div class="compact-form">
+        <!-- Painel: Ferramentas dos Repositórios + Motion + IA -->
+        <div id="rail-ferramentas" class="drawer-pane">
+          <div class="pane-title">Repositórios Integrados</div>
+          <div id="tools-status-list" class="tools-stack"></div>
+
+          <div class="divider"></div>
+          <div class="pane-title">Gerar Vinheta Motion (MP4)</div>
+          <form id="form-motion" class="compact-form">
             <div class="fld">
-              <label>Texto exibido</label>
-              <input id="tl-texto" type="text" placeholder="Ex: Oferta por tempo limitado!" oninput="renderTimeline(); updateMonitorOverlay();" />
+              <label>Título da vinheta</label>
+              <input id="mot-titulo" type="text" placeholder="Ex: DELAAVE PRO" required />
             </div>
             <div class="fld">
-              <label>Posição</label>
-              <select id="tl-texto-pos" onchange="updateMonitorOverlay()">
-                <option value="topo">Topo</option>
-                <option value="centro">Centro</option>
-                <option value="rodape">Rodapé</option>
-              </select>
+              <label>Subtítulo (opcional)</label>
+              <input id="mot-sub" type="text" placeholder="Ex: Guia de Configuração" />
             </div>
             <div class="fld-row">
               <div class="fld">
-                <label>Início (s)</label>
-                <input id="tl-texto-ini" type="number" step="0.5" min="0" value="0" oninput="renderTimeline(); updateMonitorOverlay();" />
+                <label>Duração (s)</label>
+                <input id="mot-dur" type="number" min="2" max="10" step="0.5" value="3.5" />
               </div>
               <div class="fld">
-                <label>Fim (s)</label>
-                <input id="tl-texto-fim" type="number" step="0.5" min="0" value="5" oninput="renderTimeline(); updateMonitorOverlay();" />
+                <label>Destaque</label>
+                <input id="mot-cor" type="color" value="#06b6d4" style="height:32px;padding:2px;" />
               </div>
             </div>
-            <div class="preset-chips">
-              <button class="chip" onclick="setTextOnPlayhead()">Na agulha (+5s)</button>
-              <button class="chip" onclick="setTextFullVideo()">Vídeo inteiro</button>
-              <button class="chip" onclick="applyTextPreset('Novo lançamento!', 'topo')">Headline Topo</button>
-              <button class="chip" onclick="applyTextPreset('Saiba mais no link', 'rodape')">CTA Rodapé</button>
-              <button class="chip" onclick="applyTextPreset('', 'topo')">Limpar</button>
-            </div>
-          </div>
-        </div>
+            <button type="submit" class="btn-accent">Criar Vinheta em Brutos/</button>
+          </form>
 
-        <!-- Painel: Assistente IA -->
-        <div id="rail-ia" class="drawer-pane">
-          <div class="pane-title">✨ Editar com IA (via Chat)</div>
+          <div class="divider"></div>
+          <div class="pane-title">✨ Prompt IA (para este Chat)</div>
           <div class="compact-form">
-            <div class="fld">
-              <label>O que você quer que a IA faça?</label>
-              <textarea id="ia-pedido" rows="5" placeholder="Ex: Crie um roteiro publicitário de 30s, gere a voz com a Francisca, corte os trechos parados e exporte em 9:16 com legendas..."></textarea>
-            </div>
-            <div class="preset-chips">
-              <button class="chip" onclick="setIaPreset('publicitario')">Anúncio 9:16 + Voz</button>
-              <button class="chip" onclick="setIaPreset('explicativo')">Explicativo + Legendas</button>
-              <button class="chip" onclick="setIaPreset('silencios')">Cortar silêncios</button>
-            </div>
-            <button class="btn-accent" onclick="copyIaPrompt()">📋 Copiar Prompt com Contexto pro Chat</button>
-            <div class="insp-sub">Cola automaticamente os vídeos da timeline, tempos e formato atual para você só dar <b>Ctrl+V</b> no chat do Antigravity.</div>
+            <textarea id="ia-pedido" rows="3" placeholder="Ex: Troque a pílula 4 para vermelho e acelere o clipe 2..."></textarea>
+            <button class="btn-accent" onclick="copyIaPrompt()">📋 Copiar Prompt do Projeto</button>
           </div>
         </div>
 
@@ -216,11 +222,14 @@
         <div class="monitor-stage">
           <div id="stage-frame" class="stage-frame ratio-original">
             <video id="monitor-video" playsinline></video>
+            <div id="monitor-progress-bar" class="monitor-progress-bar hidden">
+              <div id="monitor-progress-fill" class="monitor-progress-fill"></div>
+            </div>
+            <div id="monitor-overlays-layer" class="monitor-overlays-layer"></div>
             <div id="monitor-empty" class="monitor-empty">
               <div class="empty-icon">🎞</div>
-              <div>Arraste um vídeo da aba <b>Mídia</b> para a timeline ou clique em <b>+</b></div>
+              <div>Abra um projeto em <b>Projetos</b> ou arraste vídeos de <b>Mídia</b> para a timeline</div>
             </div>
-            <div id="monitor-overlay" class="monitor-overlay hidden"></div>
           </div>
         </div>
 
@@ -242,26 +251,27 @@
         </div>
       </main>
 
-      <!-- Inspetor Direito -->
+      <!-- Inspetor Direito (Clipe + Keyframes OU Pílula/Hook selecionado) -->
       <aside class="nle-inspector">
-        <div class="insp-header">Propriedades</div>
+        <div class="insp-header" id="insp-title">Propriedades</div>
 
+        <!-- Inspetor: Clipe de Vídeo + Keyframes -->
         <div id="insp-clip" class="insp-body hidden">
           <div class="insp-section">
-            <div class="insp-label">Clipe Selecionado</div>
+            <div class="insp-label">Clipe de Vídeo</div>
             <div id="insp-clip-name" class="insp-value-title">—</div>
             <div id="insp-clip-range" class="insp-sub">—</div>
           </div>
 
           <div class="insp-section">
             <div class="insp-label">Velocidade</div>
-            <div class="speed-pills" id="speed-pills">
+            <div class="speed-pills">
               <button class="speed-pill" data-speed="0.5" onclick="setClipSpeed(0.5)">0.5x</button>
-              <button class="speed-pill" data-speed="0.75" onclick="setClipSpeed(0.75)">0.75x</button>
-              <button class="speed-pill active" data-speed="1" onclick="setClipSpeed(1)">1x</button>
+              <button class="speed-pill" data-speed="1" onclick="setClipSpeed(1)">1x</button>
               <button class="speed-pill" data-speed="1.25" onclick="setClipSpeed(1.25)">1.25x</button>
               <button class="speed-pill" data-speed="1.5" onclick="setClipSpeed(1.5)">1.5x</button>
               <button class="speed-pill" data-speed="2" onclick="setClipSpeed(2)">2x</button>
+              <button class="speed-pill" data-speed="3" onclick="setClipSpeed(3)">3x</button>
             </div>
           </div>
 
@@ -274,56 +284,97 @@
           </div>
 
           <div class="insp-section">
-            <div class="insp-label">Ajuste fino (segundos)</div>
+            <div class="insp-row-head">
+              <span class="insp-label">◆ Keyframes (Zoom)</span>
+              <span id="insp-zoom-label" class="insp-sub">1.00x</span>
+            </div>
+            <input id="insp-zoom" type="range" min="100" max="200" value="100" oninput="previewClipZoom(this.value)" />
+            <button class="btn-kf" onclick="addKeyframeAtPlayhead()">◆ Adicionar Keyframe na agulha</button>
+            <div id="kf-list" class="kf-list"></div>
+          </div>
+
+          <div class="insp-section">
+            <div class="insp-label">Corte In / Out (s)</div>
             <div class="fld-row">
-              <div class="fld">
-                <label>Início</label>
-                <input id="insp-in" type="number" step="0.1" min="0" onchange="setClipBounds()" />
-              </div>
-              <div class="fld">
-                <label>Fim</label>
-                <input id="insp-out" type="number" step="0.1" min="0" onchange="setClipBounds()" />
-              </div>
+              <div class="fld"><label>In</label><input id="insp-in" type="number" step="0.1" min="0" onchange="setClipBounds()" /></div>
+              <div class="fld"><label>Out</label><input id="insp-out" type="number" step="0.1" min="0" onchange="setClipBounds()" /></div>
             </div>
           </div>
         </div>
 
-        <div id="insp-empty" class="insp-body">
-          <div class="insp-empty-msg">Selecione um clipe na timeline para ajustar velocidade, volume e corte.</div>
-        </div>
-
-        <div class="insp-footer">
+        <!-- Inspetor: Overlay (Pílula / Hook / Texto) -->
+        <div id="insp-overlay" class="insp-body hidden">
           <div class="insp-section">
-            <div class="insp-label">Faixa de Áudio / Narração (A1)</div>
-            <select id="tl-audio-extra" onchange="onAudioTrackChange()">
-              <option value="">Nenhum áudio extra</option>
+            <div class="insp-label">Editar Overlay (Faixa T1)</div>
+            <select id="ov-kind" onchange="updateSelectedOverlay()">
+              <option value="pill">Pílula arredondada (Referência)</option>
+              <option value="hook">Hook gigante + Card</option>
+              <option value="text">Texto / CTA em caixa</option>
             </select>
           </div>
           <div class="insp-section">
-            <label class="chk">
-              <input id="tl-fade" type="checkbox" />
-              Fade In / Out no vídeo final
-            </label>
+            <div class="insp-label">Texto Principal</div>
+            <input id="ov-text" type="text" oninput="updateSelectedOverlay()" />
           </div>
+          <div class="insp-section" id="ov-sub-wrap">
+            <div class="insp-label">Card / Subtítulo (Hook)</div>
+            <input id="ov-subtext" type="text" oninput="updateSelectedOverlay()" />
+          </div>
+          <div class="insp-section">
+            <div class="insp-label">Cor de destaque</div>
+            <select id="ov-color" onchange="updateSelectedOverlay()">
+              <option value="blue">Azul (Passo)</option>
+              <option value="green">Verde (Certo / Dica)</option>
+              <option value="red">Vermelho (Alerta)</option>
+              <option value="orange">Laranja (Atenção)</option>
+              <option value="purple">Roxo</option>
+            </select>
+          </div>
+          <div class="insp-section">
+            <div class="insp-label">Tempo na Timeline (s)</div>
+            <div class="fld-row">
+              <div class="fld"><label>Início</label><input id="ov-start" type="number" step="0.2" min="0" onchange="updateSelectedOverlay()" /></div>
+              <div class="fld"><label>Fim</label><input id="ov-end" type="number" step="0.2" min="0" onchange="updateSelectedOverlay()" /></div>
+            </div>
+          </div>
+          <button class="tl-tool tl-tool-danger" onclick="deleteSelectedOverlay()">🗑 Remover Overlay</button>
+        </div>
+
+        <!-- Inspetor Vazio -->
+        <div id="insp-empty" class="insp-body">
+          <div class="insp-empty-msg">Clique em um <b>Clipe (V1)</b> para editar velocidade, volume e <b>Keyframes ◆</b>, ou clique em uma <b>Pílula/Hook (T1)</b> para editar o texto ao vivo.</div>
+        </div>
+
+        <!-- Opções Globais do Projeto -->
+        <div class="insp-footer">
+          <label class="chk">
+            <input id="proj-progress-bar" type="checkbox" onchange="toggleProgressBar(this.checked)" />
+            Barra de progresso verde (Ref.)
+          </label>
+          <label class="chk">
+            <input id="proj-fade" type="checkbox" onchange="appState.fade = this.checked" />
+            Fade In / Out
+          </label>
         </div>
       </aside>
     </div>
 
-    <!-- Timeline Profissional Inferior -->
+    <!-- Timeline Inferior -->
     <section class="nle-timeline">
       <div class="tl-bar">
         <div class="tl-bar-left">
           <button class="tl-tool" title="Dividir na agulha (S)" onclick="splitAtPlayhead()">✂ Dividir <span>S</span></button>
+          <button class="tl-tool" title="Adicionar Keyframe ◆ (K)" onclick="addKeyframeAtPlayhead()">◆ Keyframe <span>K</span></button>
           <button class="tl-tool" title="Duplicar clipe" onclick="duplicateSelected()">⧉ Duplicar</button>
-          <button class="tl-tool" title="Mover para esquerda" onclick="moveSelected(-1)">←</button>
-          <button class="tl-tool" title="Mover para direita" onclick="moveSelected(1)">→</button>
-          <button class="tl-tool tl-tool-danger" title="Excluir clipe (Del)" onclick="deleteSelected()">🗑 Excluir</button>
+          <button class="tl-tool" title="Mover esquerda" onclick="moveSelected(-1)">←</button>
+          <button class="tl-tool" title="Mover direita" onclick="moveSelected(1)">→</button>
+          <button class="tl-tool tl-tool-danger" title="Excluir (Del)" onclick="deleteSelected()">🗑 Excluir</button>
         </div>
         <div class="tl-bar-right">
-          <span class="tl-hint">Arraste vídeos para V1 · Arraste bordas para aparar</span>
+          <span class="tl-hint">Clique nas pílulas (T1) ou clipes (V1) para editar · ◆ = Keyframe</span>
           <div class="zoom-box">
             <span>−</span>
-            <input id="tl-zoom" type="range" min="30" max="160" value="70" oninput="renderTimeline()" />
+            <input id="tl-zoom" type="range" min="18" max="140" value="45" oninput="renderTimeline()" />
             <span>+</span>
           </div>
         </div>
@@ -335,19 +386,16 @@
             <div class="tl-gutter">Tempo</div>
             <div id="tl-ruler" class="tl-ruler"></div>
           </div>
-
           <div id="tl-playhead" class="tl-playhead"></div>
 
           <div class="tl-row tl-row-sm">
-            <div class="tl-gutter">T1 Texto</div>
+            <div class="tl-gutter">T1 Pílulas</div>
             <div id="lane-text" class="tl-lane"></div>
           </div>
-
           <div class="tl-row tl-row-video">
             <div class="tl-gutter">V1 Vídeo</div>
             <div id="lane-video" class="tl-lane lane-drop"></div>
           </div>
-
           <div class="tl-row tl-row-audio">
             <div class="tl-gutter">A1 Áudio</div>
             <div id="lane-audio" class="tl-lane"></div>

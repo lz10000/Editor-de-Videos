@@ -14,7 +14,9 @@ hyperframes/
 manim/
 whisper/
 
-# Midias pesadas (mantem apenas .gitkeep e arquivos de texto/briefing)
+# Midias pesadas (mantem apenas .gitkeep, projetos .edproj.json e arquivos de texto/briefing)
+projetos/assets/*
+!projetos/assets/.gitkeep
 videos brutos/*
 !videos brutos/.gitkeep
 !videos brutos/*.txt

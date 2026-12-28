@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "meta": {
+    "name": "Configuracao_Maquina_Delaave",
+    "formato": "vertical",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "progress_bar": true,
+    "fade": false
+  },
+  "tracks": {
+    "video": [
+      {
+        "folder": "brutos",
+        "video": "Video de configuração da maquina.mp4",
+        "duration": 385.707,
+        "start": 0.0,
+        "end": 5.0,
+        "speed": 1.136,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0
+          },
+          {
+            "t": 4.0,
+            "scale": 1.12
+          }
+        ]
+      },
+      {
+        "folder": "brutos",
+        "video": "Video de configuração da maquina.mp4",
+        "duration": 385.707,
+        "start": 15.0,
+        "end": 22.0,
+        "speed": 1.489,
+        "volume": 0.0,
+        "keyframes": []
+      },
+      {
+        "folder": "brutos",
+        "video": "Video de configuração da maquina.mp4",
+        "duration": 385.707,
+        "start": 25.0,
+        "end": 34.0,
+        "speed": 2.143,
+        "volume": 0.0,
+        "keyframes": []
+      },
+      {
+        "folder": "brutos",
+        "video": "Video de configuração da maquina.mp4",
+        "duration": 385.707,
+        "start": 50.0,
+        "end": 79.0,
+        "speed": 4.0,
+        "volume": 0.0,
+        "keyframes": []
+      },
+      {
+        "folder": "brutos",
+        "video": "Video de configuração da maquina.mp4",
+        "duration": 385.707,
+        "start": 90.0,
+        "end": 107.0,
+        "speed": 2.615,
+        "volume": 0.0,
+        "keyframes": []
+      },
+      {
+        "folder": "brutos",
+        "video": "Video de configuração da maquina.mp4",
+        "duration": 385.707,
+        "start": 115.0,
+        "end": 127.0,
+        "speed": 2.5,
+        "volume": 0.0,
+        "keyframes": []
+      },
+      {
+        "folder": "brutos",
+        "video": "Video de configuração da maquina.mp4",
+        "duration": 385.707,
+        "start": 134.0,
+        "end": 146.0,
+        "speed": 1.579,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0
+          },
+          {
+            "t": 3.5,
+            "scale": 1.15
+          }
+        ]
+      },
+      {
+        "folder": "brutos",
+        "video": "Video de configuração da maquina.mp4",
+        "duration": 385.707,
+        "start": 160.0,
+        "end": 169.0,
+        "speed": 1.957,
+        "volume": 0.0,
+        "keyframes": []
+      },
+      {
+        "folder": "brutos",
+        "video": "Video de configuração da maquina.mp4",
+        "duration": 385.707,
+        "start": 188.0,
+        "end": 206.0,
+        "speed": 2.093,
+        "volume": 0.0,
+        "keyframes": []
+      },
+      {
+        "folder": "brutos",
+        "video": "Video de configuração da maquina.mp4",
+        "duration": 385.707,
+        "start": 218.0,
+        "end": 263.0,
+        "speed": 4.0,
+        "volume": 0.0,
+        "keyframes": []
+      },
+      {
+        "folder": "brutos",
+        "video": "Video de configuração da maquina.mp4",
+        "duration": 385.707,
+        "start": 287.0,
+        "end": 313.0,
+        "speed": 4.0,
+        "volume": 0.0,
+        "keyframes": []
+      },
+      {
+        "folder": "brutos",
+        "video": "Video de configuração da maquina.mp4",
+        "duration": 385.707,
+        "start": 325.0,
+        "end": 368.0,
+        "speed": 4.0,
+        "volume": 0.0,
+        "keyframes": []
+      },
+      {
+        "folder": "brutos",
+        "video": "Video de configuração da maquina.mp4",
+        "duration": 385.707,
+        "start": 0.0,
+        "end": 4.5,
+        "speed": 1.184,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0
+          },
+          {
+            "t": 3.5,
+            "scale": 1.1
+          }
+        ]
+      }
+    ],
+    "overlays": [
+      {
+        "kind": "hook",
+        "text": "CONFIGURAR?",
+        "subtext": "PASSO A PASSO!",
+        "color": "red",
+        "t_start": 0.0,
+        "t_end": 4.4
+      },
+      {
+        "kind": "pill",
+        "text": "1. ABRIR MENU OCULTO",
+        "subtext": "",
+        "color": "blue",
+        "t_start": 4.4,
+        "t_end": 9.1
+      },
+      {
+        "kind": "pill",
+        "text": "2. LOGIN ADMIN: 1-2-3",
+        "subtext": "",
+        "color": "blue",
+        "t_start": 9.1,
+        "t_end": 13.3
+      },
+      {
+        "kind": "pill",
+        "text": "3. TIPO DA MÁQUINA: VEND",
+        "subtext": "",
+        "color": "green",
+        "t_start": 13.3,
+        "t_end": 20.55
+      },
+      {
+        "kind": "pill",
+        "text": "4. DISPLAY: COIN NUM",
+        "subtext": "",
+        "color": "blue",
+        "t_start": 20.55,
+        "t_end": 27.05
+      },
+      {
+        "kind": "pill",
+        "text": "5. MOEDEIRO: 1 E 2700",
+        "subtext": "",
+        "color": "green",
+        "t_start": 27.05,
+        "t_end": 31.85
+      },
+      {
+        "kind": "pill",
+        "text": "USE CARD (NÃO SELF-SERVICE)",
+        "subtext": "",
+        "color": "red",
+        "t_start": 31.85,
+        "t_end": 39.45
+      },
+      {
+        "kind": "pill",
+        "text": "FAÇA LOGOFF NO FINAL",
+        "subtext": "",
+        "color": "orange",
+        "t_start": 39.45,
+        "t_end": 44.05
+      },
+      {
+        "kind": "pill",
+        "text": "DICA: BOTÃO INVISÍVEL",
+        "subtext": "",
+        "color": "green",
+        "t_start": 44.05,
+        "t_end": 52.65
+      },
+      {
+        "kind": "pill",
+        "text": "LAVADORA: LOGIN E VEND",
+        "subtext": "",
+        "color": "blue",
+        "t_start": 52.65,
+        "t_end": 63.9
+      },
+      {
+        "kind": "pill",
+        "text": "PAGAMENTO: MODE 1",
+        "subtext": "",
+        "color": "green",
+        "t_start": 63.9,
+        "t_end": 70.4
+      },
+      {
+        "kind": "pill",
+        "text": "NÃO PARA NO MEIO",
+        "subtext": "",
+        "color": "red",
+        "t_start": 70.4,
+        "t_end": 81.15
+      },
+      {
+        "kind": "pill",
+        "text": "SALVA ESSE VÍDEO!",
+        "subtext": "",
+        "color": "green",
+        "t_start": 81.15,
+        "t_end": 84.95
+      }
+    ],
+    "audio": [
+      {
+        "label": "Narração PT-BR (Antonio)",
+        "folder": "projetos",
+        "file": "assets/delaave_narracao.mp3",
+        "t_start": 0.0,
+        "duration": 75.55,
+        "volume": 1.0
+      }
+    ],
+    "subtitles": {
+      "folder": "exportacao",
+      "file": "Configuracao_Maquina_Delaave_Estilo_Ref.ass"
+    }
+  }
+}

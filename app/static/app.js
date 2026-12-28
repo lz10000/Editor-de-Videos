@@ -2,21 +2,31 @@ const GUTTER = 86;
 
 const appState = {
   folders: { brutos: [], referencia: [], exportacao: [] },
+  projects: [],
+  tools: [],
   vozes: [],
   jobs: [],
   activeFolder: "brutos",
+  currentProjectFile: null,
   formato: "original",
-  // Timeline multi-clipe: [{ id, folder, video, duration, start, end, speed, volume }]
-  clips: [],
+  progressBar: false,
+  fade: false,
+  // Projeto editavel completo
+  clips: [],     // [{ id, folder, video, duration, start, end, speed, volume, keyframes: [{t, scale}] }]
+  overlays: [],  // [{ id, kind: "pill"|"hook"|"text", text, subtext, color, t_start, t_end }]
+  audios: [],    // [{ id, label, folder, file, t_start, duration, volume }]
+  subtitle: null,// { folder, file } | null
+  selectedType: null, // "clip" | "overlay" | null
   selectedId: null,
-  playhead: 0, // tempo na sequencia final (segundos)
+  playhead: 0,
   isPlaying: false,
-  waveforms: {}, // key -> peaks[]
+  waveforms: {},
 };
 
-let nextClipId = 1;
+let nextId = 1;
 let rafId = null;
 let loadedVideoKey = null;
+let previewAudioEls = [];
 
 function toast(msg) {
   const el = document.getElementById("toast");
@@ -27,7 +37,7 @@ function toast(msg) {
 }
 
 function esc(str) {
-  return String(str)
+  return String(str ?? "")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
@@ -56,10 +66,10 @@ function totalTimelineDur() {
 }
 
 function getPxPerSec() {
-  return Number(document.getElementById("tl-zoom").value) || 70;
+  return Number(document.getElementById("tl-zoom").value) || 45;
 }
 
-/* ===== Navegação Rail & Mídia ===== */
+/* ===== Navegação Rail ===== */
 function switchRail(name) {
   document.querySelectorAll(".rail-btn").forEach((b) => b.classList.toggle("active", b.dataset.rail === name));
   document.querySelectorAll(".drawer-pane").forEach((p) => p.classList.toggle("active", p.id === `rail-${name}`));
@@ -71,41 +81,216 @@ function switchMediaFolder(folder) {
   renderMediaGrid();
 }
 
+/* ===== Projetos Editáveis (.edproj.json) ===== */
+function buildProjectPayload() {
+  const name = document.getElementById("project-name").value.trim() || "meu_video_v1";
+  const dims =
+    appState.formato === "vertical"
+      ? { width: 1080, height: 1920 }
+      : appState.formato === "horizontal"
+        ? { width: 1920, height: 1080 }
+        : appState.formato === "quadrado"
+          ? { width: 1080, height: 1080 }
+          : { width: 1080, height: 1920 };
+  return {
+    version: 1,
+    meta: {
+      name,
+      formato: appState.formato,
+      width: dims.width,
+      height: dims.height,
+      fps: 30,
+      progress_bar: appState.progressBar,
+      fade: appState.fade,
+    },
+    tracks: {
+      video: appState.clips.map((c) => ({
+        folder: c.folder,
+        video: c.video,
+        duration: c.duration,
+        start: c.start,
+        end: c.end,
+        speed: c.speed,
+        volume: c.volume,
+        keyframes: c.keyframes || [],
+      })),
+      overlays: appState.overlays.map((o) => ({
+        kind: o.kind,
+        text: o.text,
+        subtext: o.subtext || "",
+        color: o.color || "blue",
+        t_start: o.t_start,
+        t_end: o.t_end,
+      })),
+      audio: appState.audios.map((a) => ({
+        label: a.label,
+        folder: a.folder,
+        file: a.file,
+        t_start: a.t_start,
+        duration: a.duration,
+        volume: a.volume ?? 1.0,
+      })),
+      subtitles: appState.subtitle,
+    },
+  };
+}
+
+async function saveCurrentProject() {
+  const payload = buildProjectPayload();
+  const fname = `${payload.meta.name.replace(/[^\w\-]+/g, "_")}.edproj.json`;
+  const res = await fetch(`/api/projects/${encodeURIComponent(fname)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (res.ok) {
+    appState.currentProjectFile = fname;
+    toast(`Projeto salvo em projetos/${fname}`);
+    await refreshOverview();
+  } else {
+    toast("Erro ao salvar projeto.");
+  }
+}
+
+async function loadProject(filename) {
+  const res = await fetch(`/api/projects/${encodeURIComponent(filename)}`);
+  if (!res.ok) return toast("Erro ao carregar projeto.");
+  const data = await res.json();
+  const meta = data.meta || {};
+  const tracks = data.tracks || {};
+
+  appState.currentProjectFile = filename;
+  document.getElementById("project-name").value = meta.name || filename.replace(".edproj.json", "");
+  setAspect(meta.formato || (meta.height > meta.width ? "vertical" : "horizontal"));
+  appState.progressBar = Boolean(meta.progress_bar);
+  appState.fade = Boolean(meta.fade);
+  document.getElementById("proj-progress-bar").checked = appState.progressBar;
+  document.getElementById("proj-fade").checked = appState.fade;
+
+  appState.clips = (tracks.video || []).map((c) => ({
+    ...c,
+    id: nextId++,
+    keyframes: c.keyframes || [],
+  }));
+  appState.overlays = (tracks.overlays || []).map((o) => ({ ...o, id: nextId++ }));
+  appState.audios = (tracks.audio || []).map((a) => ({ ...a, id: nextId++ }));
+  appState.subtitle = tracks.subtitles || null;
+
+  appState.selectedType = appState.clips.length ? "clip" : null;
+  appState.selectedId = appState.clips[0]?.id || null;
+  loadedVideoKey = null;
+
+  populateDropdowns();
+  renderOverlaysList();
+  seekTimeline(0);
+  renderTimeline();
+  syncInspector();
+  toast(`Projeto "${meta.name}" aberto na timeline!`);
+}
+
+function newEmptyProject() {
+  appState.currentProjectFile = null;
+  appState.clips = [];
+  appState.overlays = [];
+  appState.audios = [];
+  appState.subtitle = null;
+  appState.selectedType = null;
+  appState.selectedId = null;
+  document.getElementById("project-name").value = "novo_projeto";
+  renderOverlaysList();
+  renderTimeline();
+  syncInspector();
+  syncMonitorToPlayhead(false);
+  toast("Novo projeto em branco criado.");
+}
+
+async function exportProject() {
+  if (appState.clips.length === 0) return toast("Adicione pelo menos 1 clipe na timeline.");
+  const payload = buildProjectPayload();
+  const fname = appState.currentProjectFile || `${payload.meta.name.replace(/[^\w\-]+/g, "_")}.edproj.json`;
+  const res = await fetch(`/api/projects/${encodeURIComponent(fname)}/render`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (res.ok) {
+    appState.currentProjectFile = fname;
+    toast("Projeto salvo e exportação MP4 iniciada!");
+    switchRail("fila");
+    await refreshOverview();
+  } else {
+    const err = await res.json();
+    toast(err.detail || "Erro ao exportar projeto.");
+  }
+}
+
+function renderProjectsList() {
+  const el = document.getElementById("projects-list");
+  if (!appState.projects.length) {
+    el.innerHTML = `<div class="insp-empty-msg">Nenhum projeto salvo ainda. Clique em <b>💾 Salvar Projeto</b> no topo.</div>`;
+    return;
+  }
+  el.innerHTML = appState.projects
+    .map(
+      (p) => `
+      <div class="proj-card">
+        <div class="proj-head">
+          <span>${esc(p.name)}</span>
+          <button class="chip chip-accent" onclick="loadProject('${esc(p.filename)}')">Abrir</button>
+        </div>
+        <div class="proj-meta">${p.clips} clipes · ${p.overlays} pílulas · ${p.audios} áudios · ${esc(p.modified)}</div>
+      </div>`
+    )
+    .join("");
+}
+
+function renderToolsStatus() {
+  const el = document.getElementById("tools-status-list");
+  el.innerHTML = (appState.tools || [])
+    .map(
+      (t) => `
+      <div class="tool-card">
+        <div class="tool-head">
+          <span>${esc(t.name)}</span>
+          <span class="tag ${t.ready ? "tag-done" : "tag-queued"}">${t.ready ? "Ativo" : "Repo local"}</span>
+        </div>
+        <div class="tool-role">${esc(t.role)}</div>
+      </div>`
+    )
+    .join("");
+}
+
+/* ===== Mídia ===== */
 function renderMediaGrid() {
   const grid = document.getElementById("media-grid");
   const files = appState.folders[appState.activeFolder] || [];
-  if (files.length === 0) {
-    grid.innerHTML = `<div style="grid-column:1/-1;color:var(--muted);text-align:center;padding:24px 8px;">Pasta vazia. Clique acima ou arraste arquivos aqui.</div>`;
+  if (!files.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1;color:var(--muted);text-align:center;padding:20px;">Pasta vazia.</div>`;
     return;
   }
-
   grid.innerHTML = files
     .map((f) => {
-      const thumbUrl = f.kind === "video"
-        ? `/api/thumb/${appState.activeFolder}/${encodeURIComponent(f.name)}`
-        : f.kind === "image"
-          ? f.url
-          : null;
-      const ico = f.kind === "audio" ? "🎵" : f.kind === "subtitle" ? "💬" : "📄";
-      const thumbHtml = thumbUrl
-        ? `<img src="${thumbUrl}" loading="lazy" alt="" />`
-        : `<span class="kind-icon">${ico}</span>`;
-
-      const addBtn =
+      const thumb =
         f.kind === "video"
-          ? `<button class="media-add-btn" title="Adicionar na timeline" onclick="event.stopPropagation(); addClipToTimeline('${appState.activeFolder}', '${esc(f.name)}')">+</button>`
+          ? `/api/thumb/${appState.activeFolder}/${encodeURIComponent(f.name)}`
+          : f.kind === "image"
+            ? f.url
+            : null;
+      const ico = f.kind === "audio" ? "🎵" : f.kind === "subtitle" ? "💬" : "📄";
+      const addAction =
+        f.kind === "video"
+          ? `addClipToTimeline('${appState.activeFolder}', '${esc(f.name)}')`
           : f.kind === "audio"
-            ? `<button class="media-add-btn" title="Usar na faixa de áudio A1" onclick="event.stopPropagation(); setExtraAudio('${appState.activeFolder}', '${esc(f.name)}')">+</button>`
+            ? `addAudioToTimeline('${appState.activeFolder}', '${esc(f.name)}')`
             : f.kind === "subtitle"
-              ? `<button class="media-add-btn" title="Usar legenda .srt" onclick="event.stopPropagation(); setExtraSrt('${appState.activeFolder}', '${esc(f.name)}')">+</button>`
+              ? `setSubtitleFile('${appState.activeFolder}', '${esc(f.name)}')`
               : "";
-
       return `
       <div class="media-card" draggable="${f.kind === "video"}" data-folder="${appState.activeFolder}" data-name="${esc(f.name)}" data-kind="${f.kind}" ondragstart="onMediaDragStart(event)">
         <div class="media-thumb">
-          ${thumbHtml}
-          <button class="media-del-btn" title="Excluir" onclick="event.stopPropagation(); deleteMediaFile('${appState.activeFolder}', '${esc(f.name)}')">×</button>
-          ${addBtn}
+          ${thumb ? `<img src="${thumb}" loading="lazy" alt="" />` : `<span class="kind-icon">${ico}</span>`}
+          <button class="media-del-btn" onclick="event.stopPropagation(); deleteMediaFile('${appState.activeFolder}', '${esc(f.name)}')">×</button>
+          ${addAction ? `<button class="media-add-btn" onclick="event.stopPropagation(); ${addAction}">+</button>` : ""}
         </div>
         <div class="media-meta">
           <div class="media-name" title="${esc(f.name)}">${esc(f.name)}</div>
@@ -117,24 +302,19 @@ function renderMediaGrid() {
 }
 
 function onMediaDragStart(e) {
-  const card = e.currentTarget;
-  e.dataTransfer.setData(
-    "application/json",
-    JSON.stringify({ folder: card.dataset.folder, name: card.dataset.name, kind: card.dataset.kind })
-  );
+  const c = e.currentTarget;
+  e.dataTransfer.setData("application/json", JSON.stringify({ folder: c.dataset.folder, name: c.dataset.name, kind: c.dataset.kind }));
 }
 
 async function uploadToActiveFolder(fileList) {
-  if (!fileList || fileList.length === 0) return;
+  if (!fileList?.length) return;
   const fd = new FormData();
   for (const f of fileList) fd.append("files", f);
   toast(`Enviando ${fileList.length} arquivo(s)...`);
   const res = await fetch(`/api/files/${appState.activeFolder}`, { method: "POST", body: fd });
   if (res.ok) {
-    toast("Arquivo(s) importado(s)!");
+    toast("Importado com sucesso!");
     await refreshOverview();
-  } else {
-    toast("Erro ao enviar arquivo.");
   }
 }
 
@@ -147,27 +327,13 @@ async function deleteMediaFile(folder, name) {
   }
 }
 
-function setExtraAudio(folder, name) {
-  const sel = document.getElementById("tl-audio-extra");
-  sel.value = `${folder}::${name}`;
-  onAudioTrackChange();
-  toast(`Áudio "${name}" adicionado na faixa A1.`);
-}
-
-function setExtraSrt(folder, name) {
-  const sel = document.getElementById("tl-legenda-srt");
-  sel.value = `${folder}::${name}`;
-  renderTimeline();
-  toast(`Legenda "${name}" ativada na faixa T1.`);
-}
-
-/* ===== Timeline Multi-Clipe ===== */
+/* ===== Clipes, Áudios, Overlays e Keyframes ===== */
 async function addClipToTimeline(folder, name) {
   const res = await fetch(`/api/probe/${folder}/${encodeURIComponent(name)}`);
-  if (!res.ok) return toast("Não foi possível ler o vídeo.");
+  if (!res.ok) return toast("Erro ao ler vídeo.");
   const info = await res.json();
   const clip = {
-    id: nextClipId++,
+    id: nextId++,
     folder,
     video: name,
     duration: info.duration || 1,
@@ -175,42 +341,197 @@ async function addClipToTimeline(folder, name) {
     end: info.duration || 1,
     speed: 1.0,
     volume: 1.0,
+    keyframes: [],
   };
   appState.clips.push(clip);
+  appState.selectedType = "clip";
   appState.selectedId = clip.id;
-
-  if (appState.clips.length === 1) {
-    document.getElementById("project-name").value = `${name.replace(/\.[^.]+$/, "")}_editado`;
-    document.getElementById("tl-texto-ini").value = 0;
-    document.getElementById("tl-texto-fim").value = Math.max(5, Math.ceil(info.duration || 10));
-    seekTimeline(0);
-  }
+  if (appState.clips.length === 1) seekTimeline(0);
   fetchWaveform(folder, name);
   renderTimeline();
   syncInspector();
-  toast(`"${name}" adicionado na timeline.`);
+  toast(`"${name}" adicionado em V1.`);
 }
 
-async function fetchWaveform(folder, name) {
-  const key = `${folder}::${name}`;
-  if (appState.waveforms[key]) return;
-  try {
-    const res = await fetch(`/api/waveform/${folder}/${encodeURIComponent(name)}?samples=120`);
-    if (res.ok) {
-      const data = await res.json();
-      appState.waveforms[key] = data.peaks || [];
-      renderTimeline();
-    }
-  } catch (_) {}
+async function addAudioToTimeline(folder, name) {
+  const res = await fetch(`/api/probe/${folder}/${encodeURIComponent(name)}`);
+  const info = res.ok ? await res.json() : { duration: 5 };
+  appState.audios.push({
+    id: nextId++,
+    label: name,
+    folder,
+    file: name,
+    t_start: Number(appState.playhead.toFixed(2)),
+    duration: info.duration || 5,
+    volume: 1.0,
+  });
+  fetchWaveform(folder, name);
+  renderTimeline();
+  toast(`Áudio "${name}" adicionado em A1.`);
 }
 
-function onAudioTrackChange() {
-  const val = document.getElementById("tl-audio-extra").value;
-  if (val && val.includes("::")) {
-    const [folder, name] = val.split("::");
-    fetchWaveform(folder, name);
+function setSubtitleFile(folder, file) {
+  appState.subtitle = { folder, file };
+  populateDropdowns();
+  renderTimeline();
+  toast(`Legenda "${file}" ativada no projeto.`);
+}
+
+function onSubtitleChange() {
+  const val = document.getElementById("tl-legenda-srt").value;
+  if (!val) appState.subtitle = null;
+  else {
+    const [folder, file] = val.split("::");
+    appState.subtitle = { folder, file };
   }
   renderTimeline();
+}
+
+function addOverlayAtPlayhead(kind) {
+  const t0 = Number(appState.playhead.toFixed(1));
+  const t1 = Number((t0 + 4).toFixed(1));
+  const ov = {
+    id: nextId++,
+    kind,
+    text: kind === "hook" ? "TÍTULO HOOK!" : kind === "pill" ? "PASSO IMPORTANTE" : "Texto na tela",
+    subtext: kind === "hook" ? "ASSISTA ATÉ O FIM!" : "",
+    color: kind === "hook" ? "red" : "blue",
+    t_start: t0,
+    t_end: t1,
+  };
+  appState.overlays.push(ov);
+  appState.selectedType = "overlay";
+  appState.selectedId = ov.id;
+  renderOverlaysList();
+  renderTimeline();
+  syncInspector();
+  updateMonitorOverlays();
+}
+
+function renderOverlaysList() {
+  const el = document.getElementById("overlays-list");
+  if (!appState.overlays.length) {
+    el.innerHTML = `<div class="insp-empty-msg">Nenhuma pílula ou hook ainda. Clique nos botões acima para adicionar na agulha.</div>`;
+    return;
+  }
+  el.innerHTML = appState.overlays
+    .map(
+      (o) => `
+      <div class="ov-list-item ${appState.selectedType === "overlay" && appState.selectedId === o.id ? "selected" : ""}" onclick="selectOverlay(${o.id})">
+        <div class="proj-head">
+          <span>${esc(o.text)}</span>
+          <span class="tag tag-queued">${esc(o.kind)}</span>
+        </div>
+        <div class="proj-meta">${fmtTime(o.t_start)} → ${fmtTime(o.t_end)} · cor: ${esc(o.color)}</div>
+      </div>`
+    )
+    .join("");
+}
+
+function selectOverlay(id) {
+  appState.selectedType = "overlay";
+  appState.selectedId = id;
+  const ov = appState.overlays.find((o) => o.id === id);
+  if (ov) seekTimeline(ov.t_start + 0.1);
+  renderOverlaysList();
+  renderTimeline();
+  syncInspector();
+}
+
+function updateSelectedOverlay() {
+  const ov = appState.overlays.find((o) => o.id === appState.selectedId);
+  if (!ov) return;
+  ov.kind = document.getElementById("ov-kind").value;
+  ov.text = document.getElementById("ov-text").value;
+  ov.subtext = document.getElementById("ov-subtext").value;
+  ov.color = document.getElementById("ov-color").value;
+  ov.t_start = Math.max(0, Number(document.getElementById("ov-start").value) || 0);
+  ov.t_end = Math.max(ov.t_start + 0.2, Number(document.getElementById("ov-end").value) || ov.t_start + 3);
+  document.getElementById("ov-sub-wrap").classList.toggle("hidden", ov.kind !== "hook");
+  renderOverlaysList();
+  renderTimeline();
+  updateMonitorOverlays();
+}
+
+function deleteSelectedOverlay() {
+  appState.overlays = appState.overlays.filter((o) => o.id !== appState.selectedId);
+  appState.selectedType = null;
+  appState.selectedId = null;
+  renderOverlaysList();
+  renderTimeline();
+  syncInspector();
+  updateMonitorOverlays();
+}
+
+/* ===== Keyframes ◆ (Zoom dinâmico com interpolação ao vivo) ===== */
+function getInterpolatedScale(clip, localTime) {
+  const kfs = (clip.keyframes || []).slice().sort((a, b) => a.t - b.t);
+  if (!kfs.length) return 1.0;
+  if (localTime <= kfs[0].t) return kfs[0].scale;
+  if (localTime >= kfs[kfs.length - 1].t) return kfs[kfs.length - 1].scale;
+  for (let i = 0; i < kfs.length - 1; i++) {
+    const a = kfs[i], b = kfs[i + 1];
+    if (localTime >= a.t && localTime <= b.t) {
+      const p = (localTime - a.t) / Math.max(0.001, b.t - a.t);
+      return a.scale + (b.scale - a.scale) * p;
+    }
+  }
+  return 1.0;
+}
+
+function previewClipZoom(pct) {
+  const sc = (Number(pct) || 100) / 100;
+  document.getElementById("insp-zoom-label").textContent = `${sc.toFixed(2)}x`;
+  document.getElementById("monitor-video").style.transform = `scale(${sc})`;
+}
+
+function addKeyframeAtPlayhead() {
+  const hit = getClipAtTimelineTime(appState.playhead);
+  const clip = appState.selectedType === "clip" ? appState.clips.find((c) => c.id === appState.selectedId) : hit?.clip;
+  if (!clip) return toast("Selecione um clipe de vídeo na timeline primeiro.");
+  if (!clip.keyframes) clip.keyframes = [];
+
+  const clipStart = getClipTimelineStart(clip.id);
+  const localT = Number(Math.max(0, Math.min(clipOutDur(clip), appState.playhead - clipStart)).toFixed(2));
+  const scale = Number(((Number(document.getElementById("insp-zoom").value) || 100) / 100).toFixed(2));
+
+  const existing = clip.keyframes.find((k) => Math.abs(k.t - localT) < 0.12);
+  if (existing) existing.scale = scale;
+  else clip.keyframes.push({ t: localT, scale });
+  clip.keyframes.sort((a, b) => a.t - b.t);
+
+  syncInspector();
+  renderTimeline();
+  toast(`◆ Keyframe salvo em ${localT}s (${scale}x).`);
+}
+
+function removeKeyframe(idx) {
+  const clip = appState.clips.find((c) => c.id === appState.selectedId);
+  if (!clip || !clip.keyframes) return;
+  clip.keyframes.splice(idx, 1);
+  syncInspector();
+  renderTimeline();
+}
+
+function getClipTimelineStart(clipId) {
+  let c = 0;
+  for (const item of appState.clips) {
+    if (item.id === clipId) return c;
+    c += clipOutDur(item);
+  }
+  return 0;
+}
+
+/* ===== Monitor & Playback ===== */
+function setAspect(fmt) {
+  appState.formato = fmt;
+  document.querySelectorAll(".aspect-btn").forEach((b) => b.classList.toggle("active", b.dataset.fmt === fmt));
+  document.getElementById("stage-frame").className = `stage-frame ratio-${fmt}`;
+}
+
+function toggleProgressBar(enabled) {
+  appState.progressBar = enabled;
+  updateMonitorOverlays();
 }
 
 function getClipAtTimelineTime(t) {
@@ -220,11 +541,37 @@ function getClipAtTimelineTime(t) {
     if (t >= cursor && t <= cursor + dur + 0.001) {
       const localOffset = Math.max(0, t - cursor);
       const sourceTime = Math.min(c.end, c.start + localOffset * (c.speed || 1));
-      return { clip: c, clipStart: cursor, clipDur: dur, sourceTime };
+      return { clip: c, clipStart: cursor, clipDur: dur, localOffset, sourceTime };
     }
     cursor += dur;
   }
   return null;
+}
+
+function updateMonitorOverlays() {
+  const total = Math.max(0.1, totalTimelineDur());
+  const pbar = document.getElementById("monitor-progress-bar");
+  pbar.classList.toggle("hidden", !appState.progressBar);
+  if (appState.progressBar) {
+    document.getElementById("monitor-progress-fill").style.width = `${Math.min(100, (appState.playhead / total) * 100)}%`;
+  }
+
+  const layer = document.getElementById("monitor-overlays-layer");
+  const active = appState.overlays.filter((o) => appState.playhead >= o.t_start && appState.playhead <= o.t_end);
+  layer.innerHTML = active
+    .map((o) => {
+      if (o.kind === "hook") {
+        return `<div class="live-hook">
+          <div class="live-hook-top">${esc(o.text)}</div>
+          ${o.subtext ? `<div class="live-hook-card">${esc(o.subtext)}</div>` : ""}
+        </div>`;
+      }
+      if (o.kind === "text") {
+        return `<div class="live-textbox">${esc(o.text)}</div>`;
+      }
+      return `<div class="live-pill c-${esc(o.color)}"><span class="pdot"></span><span>${esc(o.text)}</span></div>`;
+    })
+    .join("");
 }
 
 function syncMonitorToPlayhead(autoPlay = false) {
@@ -232,11 +579,12 @@ function syncMonitorToPlayhead(autoPlay = false) {
   const emptyEl = document.getElementById("monitor-empty");
   const badge = document.getElementById("active-clip-badge");
 
-  if (appState.clips.length === 0) {
+  if (!appState.clips.length) {
     emptyEl.classList.remove("hidden");
     videoEl.removeAttribute("src");
+    videoEl.style.transform = "scale(1)";
     badge.textContent = "Sem clipes";
-    updateMonitorOverlay();
+    updateMonitorOverlays();
     return;
   }
   emptyEl.classList.add("hidden");
@@ -244,9 +592,11 @@ function syncMonitorToPlayhead(autoPlay = false) {
   const hit = getClipAtTimelineTime(appState.playhead) || getClipAtTimelineTime(0);
   if (!hit) return;
 
-  const key = `${hit.clip.folder}::${hit.clip.video}`;
+  const scale = getInterpolatedScale(hit.clip, hit.localOffset);
+  videoEl.style.transform = `scale(${scale})`;
   badge.textContent = `${hit.clip.video} (${hit.clip.speed}x)`;
 
+  const key = `${hit.clip.folder}::${hit.clip.video}`;
   if (loadedVideoKey !== key) {
     loadedVideoKey = key;
     videoEl.src = `/api/media/${hit.clip.folder}/${encodeURIComponent(hit.clip.video)}`;
@@ -259,51 +609,32 @@ function syncMonitorToPlayhead(autoPlay = false) {
   } else {
     videoEl.playbackRate = hit.clip.speed || 1;
     videoEl.volume = Math.min(1, hit.clip.volume ?? 1);
-    if (Math.abs(videoEl.currentTime - hit.sourceTime) > 0.12) {
-      videoEl.currentTime = hit.sourceTime;
-    }
+    if (Math.abs(videoEl.currentTime - hit.sourceTime) > 0.14) videoEl.currentTime = hit.sourceTime;
     if (autoPlay && videoEl.paused) videoEl.play().catch(() => {});
   }
-  updateMonitorOverlay();
+  updateMonitorOverlays();
 }
 
 function updatePlayheadUI() {
   const px = getPxPerSec();
-  const total = totalTimelineDur();
   document.getElementById("tl-playhead").style.left = `${GUTTER + appState.playhead * px}px`;
   document.getElementById("tc-now").textContent = fmtTime(appState.playhead);
-  document.getElementById("tc-total").textContent = fmtTime(total);
-  updateMonitorOverlay();
-}
-
-function updateMonitorOverlay() {
-  const el = document.getElementById("monitor-overlay");
-  const txt = document.getElementById("tl-texto").value.trim();
-  const pos = document.getElementById("tl-texto-pos").value;
-  const ini = Number(document.getElementById("tl-texto-ini").value) || 0;
-  const fim = Number(document.getElementById("tl-texto-fim").value) || 0;
-  const inRange = appState.clips.length === 0 || (appState.playhead >= ini && appState.playhead <= fim);
-  if (txt && inRange) {
-    el.textContent = txt;
-    el.className = `monitor-overlay pos-${pos}`;
-  } else {
-    el.className = "monitor-overlay hidden";
-  }
+  document.getElementById("tc-total").textContent = fmtTime(totalTimelineDur());
+  updateMonitorOverlays();
 }
 
 function seekTimeline(t) {
-  const total = totalTimelineDur();
-  appState.playhead = Math.max(0, Math.min(total, t));
+  appState.playhead = Math.max(0, Math.min(totalTimelineDur(), t));
   updatePlayheadUI();
   syncMonitorToPlayhead(false);
 }
 
-function stepTimeline(delta) {
-  seekTimeline(appState.playhead + delta);
+function stepTimeline(d) {
+  seekTimeline(appState.playhead + d);
 }
 
 function togglePlay() {
-  if (appState.clips.length === 0) return toast("Adicione um vídeo na timeline primeiro.");
+  if (!appState.clips.length) return toast("Abra um projeto ou adicione um clipe.");
   const videoEl = document.getElementById("monitor-video");
   if (appState.isPlaying) {
     appState.isPlaying = false;
@@ -311,9 +642,7 @@ function togglePlay() {
     cancelAnimationFrame(rafId);
     document.getElementById("btn-play").textContent = "▶";
   } else {
-    if (appState.playhead >= totalTimelineDur() - 0.05) {
-      appState.playhead = 0;
-    }
+    if (appState.playhead >= totalTimelineDur() - 0.05) appState.playhead = 0;
     appState.isPlaying = true;
     document.getElementById("btn-play").textContent = "⏸";
     syncMonitorToPlayhead(true);
@@ -325,21 +654,18 @@ function tickPlayback() {
   if (!appState.isPlaying) return;
   const videoEl = document.getElementById("monitor-video");
   const hit = getClipAtTimelineTime(appState.playhead);
-  if (!hit) {
-    togglePlay();
-    return;
-  }
-
+  if (!hit) return togglePlay();
   if (!videoEl.paused) {
     const localElapsed = (videoEl.currentTime - hit.clip.start) / (hit.clip.speed || 1);
     appState.playhead = Math.max(hit.clipStart, hit.clipStart + localElapsed);
+    const sc = getInterpolatedScale(hit.clip, localElapsed);
+    videoEl.style.transform = `scale(${sc})`;
     if (videoEl.currentTime >= hit.clip.end - 0.04) {
       const nextTime = hit.clipStart + hit.clipDur + 0.01;
       if (nextTime >= totalTimelineDur()) {
         appState.playhead = totalTimelineDur();
         updatePlayheadUI();
-        togglePlay();
-        return;
+        return togglePlay();
       }
       appState.playhead = nextTime;
       syncMonitorToPlayhead(true);
@@ -349,10 +675,22 @@ function tickPlayback() {
   rafId = requestAnimationFrame(tickPlayback);
 }
 
-/* ===== Renderização da Timeline (Régua + Filmstrip + Waveform) ===== */
+/* ===== Renderização da Timeline ===== */
+async function fetchWaveform(folder, name) {
+  const key = `${folder}::${name}`;
+  if (appState.waveforms[key]) return;
+  try {
+    const res = await fetch(`/api/waveform/${folder}/${encodeURIComponent(name)}?samples=120`);
+    if (res.ok) {
+      appState.waveforms[key] = (await res.json()).peaks || [];
+      renderTimeline();
+    }
+  } catch (_) {}
+}
+
 function renderTimeline() {
   const px = getPxPerSec();
-  const total = Math.max(10, totalTimelineDur() + 4);
+  const total = Math.max(12, totalTimelineDur() + 5);
   const scrollW = document.getElementById("tl-scroll").clientWidth || 900;
   const laneW = Math.max(scrollW - GUTTER, Math.ceil(total * px));
   document.getElementById("tl-canvas").style.width = `${GUTTER + laneW}px`;
@@ -360,7 +698,7 @@ function renderTimeline() {
   // Régua
   const ruler = document.getElementById("tl-ruler");
   ruler.innerHTML = "";
-  const step = px >= 90 ? 1 : px >= 50 ? 2 : 5;
+  const step = px >= 80 ? 1 : px >= 40 ? 2 : 5;
   for (let t = 0; t <= total; t += step) {
     const tick = document.createElement("div");
     tick.className = "tl-tick";
@@ -369,7 +707,24 @@ function renderTimeline() {
     ruler.appendChild(tick);
   }
 
-  // Faixa V1 (Vídeo com filmstrip)
+  // Faixa T1 (Pílulas / Hooks / Textos)
+  const tLane = document.getElementById("lane-text");
+  tLane.innerHTML = "";
+  appState.overlays.forEach((ov) => {
+    const el = document.createElement("div");
+    const isSel = appState.selectedType === "overlay" && appState.selectedId === ov.id;
+    el.className = `text-block ${isSel ? "selected" : ""}`;
+    el.style.left = `${ov.t_start * px}px`;
+    el.style.width = `${Math.max(36, (ov.t_end - ov.t_start) * px)}px`;
+    el.textContent = `${ov.kind === "hook" ? "★ " : ""}${ov.text}`;
+    el.addEventListener("mousedown", (e) => {
+      e.stopPropagation();
+      selectOverlay(ov.id);
+    });
+    tLane.appendChild(el);
+  });
+
+  // Faixa V1 (Vídeo + Filmstrip + Losangos de Keyframe ◆)
   const vLane = document.getElementById("lane-video");
   vLane.innerHTML = "";
   let cursor = 0;
@@ -380,16 +735,24 @@ function renderTimeline() {
     const stripUrl = `/api/filmstrip/${clip.folder}/${encodeURIComponent(clip.video)}`;
 
     const el = document.createElement("div");
-    el.className = `clip-block ${clip.id === appState.selectedId ? "selected" : ""}`;
+    const isSel = appState.selectedType === "clip" && appState.selectedId === clip.id;
+    el.className = `clip-block ${isSel ? "selected" : ""}`;
     el.style.left = `${left}px`;
     el.style.width = `${width}px`;
     el.style.backgroundImage = `url("${stripUrl}")`;
+
+    const kfHtml = (clip.keyframes || [])
+      .map((kf) => `<div class="kf-diamond" style="left:${Math.min(width - 6, Math.max(6, kf.t * px))}px;" title="Keyframe ${kf.t}s (${kf.scale}x)"></div>`)
+      .join("");
+
     el.innerHTML = `
       <div class="trim-handle trim-left" data-edge="left"></div>
-      <div class="clip-label">#${idx + 1} ${esc(clip.video)} · ${dur.toFixed(1)}s (${clip.speed}x)</div>
+      ${kfHtml}
+      <div class="clip-label">#${idx + 1} ${esc(clip.video)} · ${dur.toFixed(1)}s</div>
       <div class="trim-handle trim-right" data-edge="right"></div>
     `;
     el.addEventListener("mousedown", (e) => {
+      appState.selectedType = "clip";
       appState.selectedId = clip.id;
       syncInspector();
       const edge = e.target.dataset ? e.target.dataset.edge : null;
@@ -404,51 +767,21 @@ function renderTimeline() {
     cursor += dur;
   });
 
-  // Faixa A1 (Áudio com Waveform real)
+  // Faixa A1 (Áudios / Narrações)
   const aLane = document.getElementById("lane-audio");
   aLane.innerHTML = "";
-  const extraAudioVal = document.getElementById("tl-audio-extra").value;
-  if (extraAudioVal && extraAudioVal.includes("::")) {
-    const [f, n] = extraAudioVal.split("::");
-    const w = Math.max(120, Math.max(totalTimelineDur(), 6) * px);
-    aLane.appendChild(buildWaveBlock(0, w, `🎙 ${n}`, appState.waveforms[extraAudioVal]));
-  } else if (appState.clips.length > 0) {
-    let ac = 0;
-    appState.clips.forEach((clip) => {
-      const dur = clipOutDur(clip);
-      const w = Math.max(28, dur * px);
-      const key = `${clip.folder}::${clip.video}`;
-      aLane.appendChild(buildWaveBlock(ac * px, w, `${Math.round(clip.volume * 100)}%`, appState.waveforms[key]));
-      ac += dur;
+  if (appState.audios.length) {
+    appState.audios.forEach((a) => {
+      const w = Math.max(30, (a.duration || 4) * px);
+      aLane.appendChild(buildWaveBlock(a.t_start * px, w, `🎙 ${a.label}`, appState.waveforms[`${a.folder}::${a.file}`]));
     });
-  }
-
-  // Faixa T1 (Texto / Legenda)
-  const tLane = document.getElementById("lane-text");
-  tLane.innerHTML = "";
-  const txt = document.getElementById("tl-texto").value.trim();
-  const srt = document.getElementById("tl-legenda-srt").value;
-  if (txt) {
-    const ini = Math.max(0, Number(document.getElementById("tl-texto-ini").value) || 0);
-    const fim = Math.max(ini + 0.5, Number(document.getElementById("tl-texto-fim").value) || 5);
-    const el = document.createElement("div");
-    el.className = "text-block";
-    el.style.left = `${ini * px}px`;
-    el.style.width = `${Math.max(40, (fim - ini) * px)}px`;
-    el.textContent = `T: ${txt}`;
-    tLane.appendChild(el);
-  }
-  if (srt) {
-    const w = Math.max(120, Math.max(totalTimelineDur(), 6) * px);
-    const el = document.createElement("div");
-    el.className = "text-block";
-    el.style.left = "0px";
-    el.style.width = `${w}px`;
-    el.style.background = "rgba(99, 102, 241, 0.22)";
-    el.style.borderColor = "rgba(99, 102, 241, 0.7)";
-    el.style.color = "#c7d2fe";
-    el.textContent = `SRT: ${srt.split("::")[1]}`;
-    tLane.appendChild(el);
+  } else {
+    let ac = 0;
+    appState.clips.forEach((c) => {
+      const d = clipOutDur(c);
+      aLane.appendChild(buildWaveBlock(ac * px, Math.max(28, d * px), `${Math.round(c.volume * 100)}%`, appState.waveforms[`${c.folder}::${c.video}`]));
+      ac += d;
+    });
   }
 
   updatePlayheadUI();
@@ -459,19 +792,17 @@ function buildWaveBlock(leftPx, widthPx, label, peaks) {
   wrap.className = "audio-block";
   wrap.style.left = `${leftPx}px`;
   wrap.style.width = `${widthPx}px`;
-
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(60, Math.min(1200, Math.round(widthPx)));
+  canvas.width = Math.max(60, Math.min(1000, Math.round(widthPx)));
   canvas.height = 44;
   const ctx = canvas.getContext("2d");
-  const pts = peaks && peaks.length ? peaks : Array.from({ length: 60 }, (_, i) => 0.15 + 0.25 * Math.abs(Math.sin(i * 0.45)));
-  const barW = canvas.width / pts.length;
+  const pts = peaks?.length ? peaks : Array.from({ length: 50 }, (_, i) => 0.15 + 0.25 * Math.abs(Math.sin(i * 0.45)));
+  const bw = canvas.width / pts.length;
   ctx.fillStyle = "rgba(52, 211, 153, 0.75)";
   pts.forEach((p, i) => {
     const h = Math.max(3, p * (canvas.height - 8));
-    ctx.fillRect(i * barW, (canvas.height - h) / 2, Math.max(1, barW - 1), h);
+    ctx.fillRect(i * bw, (canvas.height - h) / 2, Math.max(1, bw - 1), h);
   });
-
   const tag = document.createElement("div");
   tag.className = "audio-tag";
   tag.textContent = label;
@@ -482,66 +813,73 @@ function buildWaveBlock(leftPx, widthPx, label, peaks) {
 
 function startTrim(downEvt, clip, edge, px) {
   const startX = downEvt.clientX;
-  const origStart = clip.start;
-  const origEnd = clip.end;
-
-  function onMove(ev) {
+  const oS = clip.start, oE = clip.end;
+  const onMove = (ev) => {
     const dt = ((ev.clientX - startX) / px) * (clip.speed || 1);
-    if (edge === "left") {
-      clip.start = Math.max(0, Math.min(clip.end - 0.2, Number((origStart + dt).toFixed(2))));
-    } else {
-      clip.end = Math.min(clip.duration, Math.max(clip.start + 0.2, Number((origEnd + dt).toFixed(2))));
-    }
+    if (edge === "left") clip.start = Math.max(0, Math.min(clip.end - 0.2, Number((oS + dt).toFixed(2))));
+    else clip.end = Math.min(clip.duration, Math.max(clip.start + 0.2, Number((oE + dt).toFixed(2))));
     renderTimeline();
     syncInspector();
-  }
-  function onUp() {
+  };
+  const onUp = () => {
     window.removeEventListener("mousemove", onMove);
     window.removeEventListener("mouseup", onUp);
-  }
+  };
   window.addEventListener("mousemove", onMove);
   window.addEventListener("mouseup", onUp);
 }
 
-/* ===== Ferramentas de Corte & Inspetor ===== */
-function getSelectedClip() {
-  return appState.clips.find((c) => c.id === appState.selectedId) || null;
-}
-
+/* ===== Inspetor Direito ===== */
 function syncInspector() {
-  const clip = getSelectedClip();
-  const box = document.getElementById("insp-clip");
-  const empty = document.getElementById("insp-empty");
-  if (!clip) {
-    box.classList.add("hidden");
-    empty.classList.remove("hidden");
-    return;
+  const cBox = document.getElementById("insp-clip");
+  const oBox = document.getElementById("insp-overlay");
+  const eBox = document.getElementById("insp-empty");
+  cBox.classList.add("hidden");
+  oBox.classList.add("hidden");
+  eBox.classList.add("hidden");
+
+  if (appState.selectedType === "clip") {
+    const c = appState.clips.find((x) => x.id === appState.selectedId);
+    if (!c) return eBox.classList.remove("hidden");
+    cBox.classList.remove("hidden");
+    document.getElementById("insp-clip-name").textContent = c.video;
+    document.getElementById("insp-clip-range").textContent = `${c.start.toFixed(1)}s → ${c.end.toFixed(1)}s · Final: ${clipOutDur(c).toFixed(1)}s`;
+    document.getElementById("insp-in").value = c.start.toFixed(1);
+    document.getElementById("insp-out").value = c.end.toFixed(1);
+    const vp = Math.round((c.volume ?? 1) * 100);
+    document.getElementById("insp-volume").value = vp;
+    document.getElementById("insp-vol-label").textContent = `${vp}%`;
+    document.querySelectorAll(".speed-pill").forEach((b) => b.classList.toggle("active", Number(b.dataset.speed) === Number(c.speed)));
+    const kfEl = document.getElementById("kf-list");
+    kfEl.innerHTML = (c.keyframes || [])
+      .map((k, idx) => `<div class="kf-row"><span>◆ ${k.t}s · Zoom ${k.scale}x</span><button class="chip" onclick="removeKeyframe(${idx})">×</button></div>`)
+      .join("");
+  } else if (appState.selectedType === "overlay") {
+    const o = appState.overlays.find((x) => x.id === appState.selectedId);
+    if (!o) return eBox.classList.remove("hidden");
+    oBox.classList.remove("hidden");
+    document.getElementById("ov-kind").value = o.kind;
+    document.getElementById("ov-text").value = o.text;
+    document.getElementById("ov-subtext").value = o.subtext || "";
+    document.getElementById("ov-sub-wrap").classList.toggle("hidden", o.kind !== "hook");
+    document.getElementById("ov-color").value = o.color || "blue";
+    document.getElementById("ov-start").value = o.t_start;
+    document.getElementById("ov-end").value = o.t_end;
+  } else {
+    eBox.classList.remove("hidden");
   }
-  box.classList.remove("hidden");
-  empty.classList.add("hidden");
-  document.getElementById("insp-clip-name").textContent = clip.video;
-  document.getElementById("insp-clip-range").textContent =
-    `${clip.start.toFixed(1)}s → ${clip.end.toFixed(1)}s · Final: ${clipOutDur(clip).toFixed(1)}s`;
-  document.getElementById("insp-in").value = clip.start.toFixed(1);
-  document.getElementById("insp-out").value = clip.end.toFixed(1);
-  const volPct = Math.round((clip.volume ?? 1) * 100);
-  document.getElementById("insp-volume").value = volPct;
-  document.getElementById("insp-vol-label").textContent = `${volPct}%`;
-  document.querySelectorAll(".speed-pill").forEach((b) =>
-    b.classList.toggle("active", Number(b.dataset.speed) === Number(clip.speed))
-  );
 }
 
-function setClipSpeed(speed) {
-  const c = getSelectedClip();
+function setClipSpeed(s) {
+  const c = appState.clips.find((x) => x.id === appState.selectedId);
   if (!c) return;
-  c.speed = Number(speed) || 1;
+  c.speed = Number(s) || 1;
   syncInspector();
   renderTimeline();
 }
 
 function setClipVolume(pct) {
-  const c = getSelectedClip();
+  const c = appState.clips.find((x) => x.id === appState.selectedId);
   if (!c) return;
   c.volume = (Number(pct) || 0) / 100;
   document.getElementById("insp-vol-label").textContent = `${pct}%`;
@@ -549,7 +887,7 @@ function setClipVolume(pct) {
 }
 
 function setClipBounds() {
-  const c = getSelectedClip();
+  const c = appState.clips.find((x) => x.id === appState.selectedId);
   if (!c) return;
   const s = Math.max(0, Number(document.getElementById("insp-in").value) || 0);
   const e = Math.min(c.duration, Number(document.getElementById("insp-out").value) || c.duration);
@@ -563,25 +901,24 @@ function setClipBounds() {
 
 function splitAtPlayhead() {
   const hit = getClipAtTimelineTime(appState.playhead);
-  if (!hit) return toast("Posicione a agulha sobre um clipe para dividir.");
+  if (!hit) return toast("Posicione a agulha sobre um clipe.");
   const { clip, sourceTime } = hit;
-  if (sourceTime <= clip.start + 0.15 || sourceTime >= clip.end - 0.15) {
-    return toast("Mova a agulha para o meio do clipe para dividir.");
-  }
+  if (sourceTime <= clip.start + 0.15 || sourceTime >= clip.end - 0.15) return toast("Mova a agulha para o meio do clipe.");
   const idx = appState.clips.findIndex((c) => c.id === clip.id);
-  const left = { ...clip, id: nextClipId++, end: Number(sourceTime.toFixed(2)) };
-  const right = { ...clip, id: nextClipId++, start: Number(sourceTime.toFixed(2)) };
+  const left = { ...clip, id: nextId++, end: Number(sourceTime.toFixed(2)), keyframes: [] };
+  const right = { ...clip, id: nextId++, start: Number(sourceTime.toFixed(2)), keyframes: [] };
   appState.clips.splice(idx, 1, left, right);
+  appState.selectedType = "clip";
   appState.selectedId = right.id;
   syncInspector();
   renderTimeline();
-  toast(`Corte feito em ${fmtTime(appState.playhead)}.`);
 }
 
 function duplicateSelected() {
+  if (appState.selectedType !== "clip") return;
   const idx = appState.clips.findIndex((c) => c.id === appState.selectedId);
   if (idx === -1) return;
-  const copy = { ...appState.clips[idx], id: nextClipId++ };
+  const copy = { ...appState.clips[idx], id: nextId++, keyframes: [...(appState.clips[idx].keyframes || [])] };
   appState.clips.splice(idx + 1, 0, copy);
   appState.selectedId = copy.id;
   syncInspector();
@@ -589,161 +926,53 @@ function duplicateSelected() {
 }
 
 function moveSelected(dir) {
+  if (appState.selectedType !== "clip") return;
   const idx = appState.clips.findIndex((c) => c.id === appState.selectedId);
-  const target = idx + dir;
-  if (idx === -1 || target < 0 || target >= appState.clips.length) return;
+  const t = idx + dir;
+  if (idx === -1 || t < 0 || t >= appState.clips.length) return;
   const [item] = appState.clips.splice(idx, 1);
-  appState.clips.splice(target, 0, item);
+  appState.clips.splice(t, 0, item);
   renderTimeline();
 }
 
 function deleteSelected() {
+  if (appState.selectedType === "overlay") return deleteSelectedOverlay();
   const idx = appState.clips.findIndex((c) => c.id === appState.selectedId);
   if (idx === -1) return;
   appState.clips.splice(idx, 1);
   appState.selectedId = appState.clips[Math.max(0, idx - 1)]?.id || null;
+  appState.selectedType = appState.selectedId ? "clip" : null;
   syncInspector();
   renderTimeline();
   syncMonitorToPlayhead(false);
 }
 
-function applyTextPreset(txt, pos) {
-  document.getElementById("tl-texto").value = txt;
-  document.getElementById("tl-texto-pos").value = pos;
-  if (txt) {
-    const ini = Number(document.getElementById("tl-texto-ini").value) || 0;
-    const fim = Number(document.getElementById("tl-texto-fim").value) || 0;
-    if (appState.playhead < ini || appState.playhead > fim) {
-      setTextFullVideo();
-      return;
-    }
-  }
-  renderTimeline();
-  updateMonitorOverlay();
-}
-
-function setTextOnPlayhead() {
-  const start = Number(appState.playhead.toFixed(1));
-  const end = Number((start + 5).toFixed(1));
-  document.getElementById("tl-texto-ini").value = start;
-  document.getElementById("tl-texto-fim").value = end;
-  renderTimeline();
-  updateMonitorOverlay();
-}
-
-function setTextFullVideo() {
-  const total = Math.max(5, Math.ceil(totalTimelineDur() || 10));
-  document.getElementById("tl-texto-ini").value = 0;
-  document.getElementById("tl-texto-fim").value = total;
-  renderTimeline();
-  updateMonitorOverlay();
-}
-
-function setIaPreset(kind) {
-  const el = document.getElementById("ia-pedido");
-  if (kind === "publicitario") {
-    el.value = "Transforme este vídeo em um anúncio dinâmico vertical (9:16), gere uma narração publicitária com voz PT-BR e adicione legendas automáticas chamativas.";
-  } else if (kind === "explicativo") {
-    el.value = "Edite como vídeo explicativo limpo, gere legendas automáticas com Whisper e melhore o ritmo removendo pausas longas.";
-  } else if (kind === "silencios") {
-    el.value = "Remova automaticamente os silêncios/pausas longas do vídeo usando FFmpeg e exporte a versão enxuta em exportação/.";
-  }
-}
-
 async function copyIaPrompt() {
-  const pedido = document.getElementById("ia-pedido").value.trim() || "Edite este vídeo deixando mais dinâmico, com voz e legendas automáticas.";
-  const clipList = appState.clips.length
-    ? appState.clips.map((c, i) => `  ${i + 1}. ${c.folder}/${c.video} (${c.start}s -> ${c.end}s, ${c.speed}x, vol ${Math.round(c.volume * 100)}%)`).join("\n")
-    : "  (nenhum clipe na timeline ainda; veja os arquivos em videos brutos/)";
-  const prompt = [
-    `Pedido de edição no projeto "${document.getElementById("project-name").value}":`,
-    pedido,
-    "",
-    `Formato selecionado: ${appState.formato}`,
-    `Clipes na timeline:\n${clipList}`,
-  ].join("\n");
-
+  const pedido = document.getElementById("ia-pedido").value.trim() || "Melhore o ritmo e as pílulas deste projeto.";
+  const prompt = `Edite o arquivo de projeto projetos/${appState.currentProjectFile || document.getElementById("project-name").value + ".edproj.json"}:\n${pedido}\n(Clipes: ${appState.clips.length}, Pílulas: ${appState.overlays.length}, Formato: ${appState.formato})`;
   try {
     await navigator.clipboard.writeText(prompt);
-    toast("Prompt copiado! Cole (Ctrl+V) no chat do Antigravity.");
+    toast("Prompt copiado! Cole (Ctrl+V) no chat.");
   } catch (_) {
-    prompt("Copie o prompt abaixo:", prompt);
+    window.prompt("Copie o prompt:", prompt);
   }
 }
 
-/* ===== Exportar Timeline ===== */
-async function exportTimeline() {
-  if (appState.clips.length === 0) {
-    return toast("Adicione pelo menos um vídeo na timeline antes de exportar.");
-  }
-  const audioVal = document.getElementById("tl-audio-extra").value;
-  const srtVal = document.getElementById("tl-legenda-srt").value;
-  const payload = {
-    nome: document.getElementById("project-name").value.trim() || "video_editado",
-    clipes: appState.clips.map((c) => ({
-      folder: c.folder,
-      video: c.video,
-      start: c.start,
-      end: c.end,
-      speed: c.speed,
-      volume: c.volume,
-    })),
-    formato: appState.formato,
-    fade: document.getElementById("tl-fade").checked,
-    texto_overlay: document.getElementById("tl-texto").value.trim() || null,
-    texto_posicao: document.getElementById("tl-texto-pos").value,
-    texto_inicio: Number(document.getElementById("tl-texto-ini").value) || 0,
-    texto_fim: Number(document.getElementById("tl-texto-fim").value) || 5,
-    audio_extra_folder: audioVal ? audioVal.split("::")[0] : null,
-    audio_extra: audioVal ? audioVal.split("::")[1] : null,
-    legenda_folder: srtVal ? srtVal.split("::")[0] : null,
-    legenda_srt: srtVal ? srtVal.split("::")[1] : null,
-    estilo_legenda: document.getElementById("leg-estilo").value || "publicitario",
-  };
-
-  const res = await fetch("/api/jobs/editar", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (res.ok) {
-    toast("Exportação iniciada! Acompanhe na aba Fila.");
-    switchRail("fila");
-    await refreshOverview();
-  } else {
-    const err = await res.json();
-    toast(err.detail || "Erro ao exportar.");
-  }
-}
-
-/* ===== Sync Backend (Arquivos, Vozes, Jobs) ===== */
+/* ===== Sync Backend ===== */
 function populateDropdowns() {
   const vozSel = document.getElementById("voz-select");
-  if (vozSel.options.length === 0 && appState.vozes.length) {
+  if (!vozSel.options.length && appState.vozes.length) {
     vozSel.innerHTML = appState.vozes.map((v) => `<option value="${esc(v.id)}">${esc(v.label)}</option>`).join("");
   }
-
   const legSel = document.getElementById("leg-video");
   const prevLeg = legSel.value;
   const brutos = (appState.folders.brutos || []).filter((f) => f.kind === "video" || f.kind === "audio");
   legSel.innerHTML = brutos.length
     ? brutos.map((f) => `<option value="${esc(f.name)}">${esc(f.name)}</option>`).join("")
-    : `<option value="">(Importe um vídeo em Brutos)</option>`;
+    : `<option value="">(Importe em Brutos)</option>`;
   if (prevLeg && brutos.some((f) => f.name === prevLeg)) legSel.value = prevLeg;
 
-  const audSel = document.getElementById("tl-audio-extra");
-  const prevAud = audSel.value;
-  const audios = [
-    ...(appState.folders.exportacao || []).filter((f) => f.kind === "audio").map((f) => ({ ...f, folder: "exportacao" })),
-    ...(appState.folders.brutos || []).filter((f) => f.kind === "audio").map((f) => ({ ...f, folder: "brutos" })),
-  ];
-  audSel.innerHTML =
-    `<option value="">Nenhum áudio extra</option>` +
-    audios.map((f) => `<option value="${f.folder}::${esc(f.name)}">${esc(f.name)}</option>`).join("");
-  if (prevAud) audSel.value = prevAud;
-
   const srtSel = document.getElementById("tl-legenda-srt");
-  const prevSrt = srtSel.value;
   const srts = [
     ...(appState.folders.exportacao || []).filter((f) => f.kind === "subtitle").map((f) => ({ ...f, folder: "exportacao" })),
     ...(appState.folders.brutos || []).filter((f) => f.kind === "subtitle").map((f) => ({ ...f, folder: "brutos" })),
@@ -751,35 +980,25 @@ function populateDropdowns() {
   srtSel.innerHTML =
     `<option value="">Nenhuma</option>` +
     srts.map((f) => `<option value="${f.folder}::${esc(f.name)}">${esc(f.name)}</option>`).join("");
-  if (prevSrt) srtSel.value = prevSrt;
+  if (appState.subtitle) srtSel.value = `${appState.subtitle.folder}::${appState.subtitle.file}`;
 }
 
 function renderJobs() {
   const list = document.getElementById("jobs-list");
   const jobs = appState.jobs || [];
   const running = jobs.filter((j) => j.status === "running" || j.status === "queued").length;
-  const pill = document.getElementById("jobs-indicator");
-  pill.classList.toggle("running", running > 0);
+  document.getElementById("jobs-indicator").classList.toggle("running", running > 0);
   document.getElementById("status-text").textContent = running > 0 ? `Renderizando (${running})...` : "Pronto";
 
-  if (jobs.length === 0) {
-    list.innerHTML = `<div style="color:var(--muted);font-size:12px;">Nenhuma tarefa executada ainda.</div>`;
+  if (!jobs.length) {
+    list.innerHTML = `<div class="insp-empty-msg">Nenhuma tarefa executada ainda.</div>`;
     return;
   }
-
   const labels = { queued: "Fila", running: "Rodando", done: "Pronto", error: "Erro" };
   list.innerHTML = jobs
-    .map((j) => {
-      const log = (j.logs || []).slice(-10).join("\n") || "Iniciando...";
-      return `
-      <div class="job-item">
-        <div class="job-top">
-          <span>${esc(j.title)}</span>
-          <span class="tag tag-${j.status}">${labels[j.status] || j.status}</span>
-        </div>
-        <pre class="job-log">${esc(log)}</pre>
-      </div>`;
-    })
+    .map(
+      (j) => `<div class="job-item"><div class="job-top"><span>${esc(j.title)}</span><span class="tag tag-${j.status}">${labels[j.status] || j.status}</span></div><pre class="job-log">${esc((j.logs || []).slice(-10).join("\n") || "Iniciando...")}</pre></div>`
+    )
     .join("");
 }
 
@@ -789,132 +1008,106 @@ async function refreshOverview() {
     if (!res.ok) return;
     const data = await res.json();
     appState.folders = data.folders;
-    appState.vozes = data.vozes;
-    appState.jobs = data.jobs;
+    appState.projects = data.projects || [];
+    appState.tools = data.tools || [];
+    appState.vozes = data.vozes || [];
+    appState.jobs = data.jobs || [];
+    renderProjectsList();
+    renderToolsStatus();
     renderMediaGrid();
     populateDropdowns();
     renderJobs();
   } catch (_) {}
 }
 
-/* ===== Eventos Globais ===== */
+/* ===== Init ===== */
 (function init() {
-  // Proporção do monitor
-  document.querySelectorAll(".aspect-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      appState.formato = btn.dataset.fmt;
-      document.querySelectorAll(".aspect-btn").forEach((b) => b.classList.toggle("active", b === btn));
-      const frame = document.getElementById("stage-frame");
-      frame.className = `stage-frame ratio-${appState.formato}`;
-    });
-  });
+  document.querySelectorAll(".aspect-btn").forEach((btn) => btn.addEventListener("click", () => setAspect(btn.dataset.fmt)));
 
-  // Upload por drag & drop na aba Mídia
   const dropUpload = document.getElementById("drop-upload");
-  dropUpload.addEventListener("dragover", (e) => {
-    e.preventDefault();
-    dropUpload.classList.add("dragover");
-  });
+  dropUpload.addEventListener("dragover", (e) => { e.preventDefault(); dropUpload.classList.add("dragover"); });
   dropUpload.addEventListener("dragleave", () => dropUpload.classList.remove("dragover"));
-  dropUpload.addEventListener("drop", (e) => {
-    e.preventDefault();
-    dropUpload.classList.remove("dragover");
-    if (e.dataTransfer.files?.length) uploadToActiveFolder(e.dataTransfer.files);
-  });
+  dropUpload.addEventListener("drop", (e) => { e.preventDefault(); dropUpload.classList.remove("dragover"); if (e.dataTransfer.files?.length) uploadToActiveFolder(e.dataTransfer.files); });
 
-  // Drag & drop de vídeos da Mídia para a faixa V1
   const vLane = document.getElementById("lane-video");
-  vLane.addEventListener("dragover", (e) => {
-    e.preventDefault();
-    vLane.classList.add("dragover");
-  });
+  vLane.addEventListener("dragover", (e) => { e.preventDefault(); vLane.classList.add("dragover"); });
   vLane.addEventListener("dragleave", () => vLane.classList.remove("dragover"));
   vLane.addEventListener("drop", (e) => {
     e.preventDefault();
     vLane.classList.remove("dragover");
-    const raw = e.dataTransfer.getData("application/json");
-    if (!raw) return;
     try {
-      const item = JSON.parse(raw);
+      const item = JSON.parse(e.dataTransfer.getData("application/json"));
       if (item.kind === "video") addClipToTimeline(item.folder, item.name);
     } catch (_) {}
   });
 
-  // Arrastar agulha na régua
   const ruler = document.getElementById("tl-ruler");
-  const seekEvt = (e) => {
-    const rect = ruler.getBoundingClientRect();
-    const x = Math.max(0, e.clientX - rect.left);
-    seekTimeline(x / getPxPerSec());
-  };
+  const seekEvt = (e) => { const r = ruler.getBoundingClientRect(); seekTimeline(Math.max(0, e.clientX - r.left) / getPxPerSec()); };
   ruler.addEventListener("mousedown", (e) => {
     seekEvt(e);
     const onMove = (ev) => seekEvt(ev);
-    const onUp = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-    };
+    const onUp = () => { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); };
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
   });
 
-  // Formulários Voz e Whisper
   document.getElementById("form-voz").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const payload = {
-      nome: document.getElementById("voz-nome").value.trim() || "narracao",
-      texto: document.getElementById("voz-texto").value.trim(),
-      voz: document.getElementById("voz-select").value,
-      velocidade: document.getElementById("voz-velocidade").value,
-    };
     const res = await fetch("/api/jobs/voz", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        nome: document.getElementById("voz-nome").value.trim() || "narracao",
+        texto: document.getElementById("voz-texto").value.trim(),
+        voz: document.getElementById("voz-select").value,
+        velocidade: document.getElementById("voz-velocidade").value,
+      }),
     });
-    if (res.ok) {
-      toast("Gerando narração e legenda...");
-      switchRail("fila");
-      refreshOverview();
-    }
+    if (res.ok) { toast("Gerando voz e legenda..."); switchRail("fila"); refreshOverview(); }
   });
 
   document.getElementById("form-legendar").addEventListener("submit", async (e) => {
     e.preventDefault();
     const video = document.getElementById("leg-video").value;
     if (!video) return toast("Importe um vídeo em Brutos primeiro.");
-    const payload = {
-      video,
-      modelo: document.getElementById("leg-modelo").value,
-      estilo: document.getElementById("leg-estilo").value,
-      formato: appState.formato,
-      queimar: document.getElementById("leg-queimar").checked,
-    };
     const res = await fetch("/api/jobs/legendar", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        video,
+        modelo: document.getElementById("leg-modelo").value,
+        estilo: document.getElementById("leg-estilo").value,
+        formato: appState.formato,
+        queimar: document.getElementById("leg-queimar").checked,
+      }),
     });
-    if (res.ok) {
-      toast("Whisper transcrevendo vídeo...");
-      switchRail("fila");
-      refreshOverview();
-    }
+    if (res.ok) { toast("Whisper transcrevendo..."); switchRail("fila"); refreshOverview(); }
   });
 
-  // Atalhos de teclado
+  document.getElementById("form-motion").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const titulo = document.getElementById("mot-titulo").value.trim();
+    const res = await fetch("/api/tools/motion-card", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        nome: titulo.toLowerCase().replace(/[^\w]+/g, "_") || "vinheta",
+        titulo,
+        subtitulo: document.getElementById("mot-sub").value.trim(),
+        cor_destaque: document.getElementById("mot-cor").value,
+        duracao: Number(document.getElementById("mot-dur").value) || 3.5,
+        formato: appState.formato === "original" ? "vertical" : appState.formato,
+      }),
+    });
+    if (res.ok) { toast("Gerando vinheta Motion em Brutos/..."); switchRail("fila"); refreshOverview(); }
+  });
+
   window.addEventListener("keydown", (e) => {
     if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
-    if (e.code === "Space") {
-      e.preventDefault();
-      togglePlay();
-    } else if (e.key === "s" || e.key === "S") {
-      e.preventDefault();
-      splitAtPlayhead();
-    } else if (e.key === "Delete") {
-      e.preventDefault();
-      deleteSelected();
-    }
+    if (e.code === "Space") { e.preventDefault(); togglePlay(); }
+    else if (e.key === "s" || e.key === "S") { e.preventDefault(); splitAtPlayhead(); }
+    else if (e.key === "k" || e.key === "K") { e.preventDefault(); addKeyframeAtPlayhead(); }
+    else if (e.key === "Delete") { e.preventDefault(); deleteSelected(); }
   });
 
   renderTimeline();

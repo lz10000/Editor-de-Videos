@@ -31,11 +31,13 @@ APP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = APP_DIR / "static"
 SCRIPT_PATH = BASE_DIR / "scripts" / "produzir_video.py"
 TIMELINE_SCRIPT_PATH = BASE_DIR / "scripts" / "editar_timeline.py"
+PROJECT_RENDER_SCRIPT = BASE_DIR / "scripts" / "renderizar_projeto.py"
 
 FOLDERS: dict[str, Path] = {
     "brutos": BASE_DIR / "videos brutos",
     "referencia": BASE_DIR / "referencia de estilo",
     "exportacao": BASE_DIR / "exportação",
+    "projetos": BASE_DIR / "projetos",
 }
 
 for p in FOLDERS.values():
@@ -311,10 +313,181 @@ def overview() -> dict[str, Any]:
     with JOBS_LOCK:
         jobs_list = list(reversed(list(JOBS.values())))
     return {
-        "folders": {key: list_folder_files(key) for key in FOLDERS},
+        "folders": {key: list_folder_files(key) for key in ("brutos", "referencia", "exportacao")},
+        "projects": list_projects_summary(),
+        "tools": get_tools_status(),
         "vozes": VOZES,
         "jobs": jobs_list,
     }
+
+
+def list_projects_summary() -> list[dict[str, Any]]:
+    proj_dir = FOLDERS["projetos"]
+    items: list[dict[str, Any]] = []
+    for f in sorted(proj_dir.glob("*.edproj.json"), key=lambda x: x.stat().st_mtime, reverse=True):
+        try:
+            data = json.loads(f.read_text(encoding="utf-8-sig"))
+            tracks = data.get("tracks", {})
+            items.append(
+                {
+                    "filename": f.name,
+                    "name": data.get("meta", {}).get("name", f.stem),
+                    "clips": len(tracks.get("video", [])),
+                    "overlays": len(tracks.get("overlays", [])),
+                    "audios": len(tracks.get("audio", [])),
+                    "modified": datetime.fromtimestamp(f.stat().st_mtime).strftime("%d/%m/%Y %H:%M"),
+                }
+            )
+        except Exception:
+            pass
+    return items
+
+
+def get_tools_status() -> list[dict[str, Any]]:
+    env_path = build_subprocess_env().get("PATH", "")
+    return [
+        {
+            "id": "ffmpeg",
+            "name": "FFmpeg",
+            "role": "Cortes, keyframes, filtros, render MP4",
+            "ready": shutil.which("ffmpeg", path=env_path) is not None,
+            "repo": (BASE_DIR / "FFmpeg").exists(),
+        },
+        {
+            "id": "edge-tts",
+            "name": "Edge TTS",
+            "role": "Geração de voz neural PT-BR + word-sync",
+            "ready": True,
+            "repo": (BASE_DIR / "edge-tts").exists(),
+        },
+        {
+            "id": "whisper",
+            "name": "Whisper",
+            "role": "Transcrição e legendas automáticas (.srt)",
+            "ready": True,
+            "repo": (BASE_DIR / "whisper").exists(),
+        },
+        {
+            "id": "hyperframes",
+            "name": "HyperFrames",
+            "role": "Motion graphics HTML/CSS/JS → MP4",
+            "ready": shutil.which("npx", path=env_path) is not None and (BASE_DIR / "hyperframes").exists(),
+            "repo": (BASE_DIR / "hyperframes").exists(),
+        },
+        {
+            "id": "manim",
+            "name": "Manim",
+            "role": "Animações explicativas, gráficos e diagramas",
+            "ready": shutil.which("manimgl", path=env_path) is not None or shutil.which("manim", path=env_path) is not None,
+            "repo": (BASE_DIR / "manim").exists(),
+        },
+    ]
+
+
+@app.get("/api/projects")
+def api_list_projects() -> list[dict[str, Any]]:
+    return list_projects_summary()
+
+
+@app.get("/api/projects/{filename}")
+def api_get_project(filename: str) -> dict[str, Any]:
+    fname = safe_filename(filename)
+    if not fname.endswith(".edproj.json"):
+        fname += ".edproj.json"
+    fpath = FOLDERS["projetos"] / fname
+    if not fpath.exists():
+        raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+    return json.loads(fpath.read_text(encoding="utf-8-sig"))
+
+
+@app.post("/api/projects/{filename}")
+def api_save_project(filename: str, payload: dict[str, Any]) -> dict[str, Any]:
+    fname = safe_filename(filename)
+    if not fname.endswith(".edproj.json"):
+        fname += ".edproj.json"
+    fpath = FOLDERS["projetos"] / fname
+    fpath.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"saved": fname, "path": str(fpath)}
+
+
+@app.post("/api/projects/{filename}/render")
+def api_render_project(filename: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    fname = safe_filename(filename)
+    if not fname.endswith(".edproj.json"):
+        fname += ".edproj.json"
+    fpath = FOLDERS["projetos"] / fname
+    if payload:
+        fpath.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    if not fpath.exists():
+        raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+    data = json.loads(fpath.read_text(encoding="utf-8-sig"))
+    nome = safe_filename(data.get("meta", {}).get("name") or fname.replace(".edproj.json", ""))
+    cmd = [sys.executable, str(PROJECT_RENDER_SCRIPT), str(fpath.resolve())]
+    return create_job(f"Projeto: {nome}.mp4", "projeto", cmd, [f"{nome}.mp4"])
+
+
+class MotionCardRequest(BaseModel):
+    nome: str = "vinheta_motion"
+    titulo: str
+    subtitulo: str = ""
+    cor_fundo: str = "#0f172a"
+    cor_destaque: str = "#06b6d4"
+    duracao: float = 4.0
+    formato: str = "vertical"
+
+
+@app.post("/api/tools/motion-card")
+def api_generate_motion_card(req: MotionCardRequest) -> dict[str, Any]:
+    """Gera uma vinheta / card animado pronto para a timeline (salvo em videos brutos/)."""
+    nome = safe_filename(req.nome or "vinheta_motion").removesuffix(".mp4")
+    out_mp4 = FOLDERS["brutos"] / f"{nome}.mp4"
+    w, h = (1080, 1920) if req.formato == "vertical" else (1920, 1080) if req.formato == "horizontal" else (1080, 1080)
+    dur = max(1.5, min(15.0, float(req.duracao)))
+
+    # Gera via script Python usando Pillow + FFmpeg com animacao suave (zoom-in + fade)
+    gen_script = f"""
+import shutil, subprocess, tempfile
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFont
+
+W, H = {w}, {h}
+img = Image.new("RGB", (W, H), {req.cor_fundo!r})
+draw = ImageDraw.Draw(img)
+# Barra de destaque superior e inferior
+draw.rectangle((0, 0, W, 18), fill={req.cor_destaque!r})
+draw.rectangle((0, H-18, W, H), fill={req.cor_destaque!r})
+
+def font(sz):
+    for p in ("C:/Windows/Fonts/ariblk.ttf", "C:/Windows/Fonts/arialbd.ttf"):
+        if Path(p).exists():
+            return ImageFont.truetype(p, sz)
+    return ImageFont.load_default()
+
+ft = font(int(W * 0.085))
+fs = font(int(W * 0.042))
+t1 = {req.titulo!r}
+t2 = {req.subtitulo!r}
+b1 = draw.textbbox((0, 0), t1, font=ft)
+draw.text(((W - (b1[2]-b1[0]))//2, int(H*0.40)), t1, font=ft, fill=(255,255,255))
+if t2:
+    b2 = draw.textbbox((0, 0), t2, font=fs)
+    draw.text(((W - (b2[2]-b2[0]))//2, int(H*0.52)), t2, font=fs, fill={req.cor_destaque!r})
+
+with tempfile.TemporaryDirectory() as td:
+    p = Path(td) / "card.png"
+    img.save(p)
+    ff = shutil.which("ffmpeg")
+    cmd = [
+        ff, "-y", "-loop", "1", "-i", str(p),
+        "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
+        "-vf", f"zoompan=z='min(1.12,1+0.0012*on)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={int(dur*30)}:s={w}x{h}:fps=30,fade=t=in:st=0:d=0.4,fade=t=out:st={dur-0.4:.2f}:d=0.4",
+        "-t", "{dur:.2f}", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", {str(out_mp4.resolve())!r}
+    ]
+    subprocess.run(cmd, check=True)
+print("Vinheta criada:", {str(out_mp4.resolve())!r})
+"""
+    cmd = [sys.executable, "-c", gen_script]
+    return create_job(f"Vinheta Motion: {nome}.mp4", "motion", cmd, [])
 
 
 @app.post("/api/files/{folder}")
