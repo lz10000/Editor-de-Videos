@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Editor de Vídeos Studio</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <div>
+        <h1>Editor de Vídeos Studio</h1>
+        <p>Produção de vídeos explicativos &amp; publicitários — Voz, Legendas e Exportação</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="live-status" class="pill pill-idle">Aguardando tarefas</span>
+      <button class="btn btn-ghost" onclick="refreshAll()">Atualizar</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Coluna esquerda: Estúdio de Produção -->
+    <section class="panel studio-panel">
+      <div class="tabs">
+        <button class="tab active" data-tab="produzir">Produzir Vídeo</button>
+        <button class="tab" data-tab="voz">Gerar Voz</button>
+        <button class="tab" data-tab="legendar">Legendar (Whisper)</button>
+      </div>
+
+      <!-- Aba: Produzir -->
+      <form id="form-produzir" class="tab-content active">
+        <div class="field">
+          <label for="prod-video">Vídeo bruto (de <code>videos brutos/</code>)</label>
+          <select id="prod-video" required></select>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="prod-nome">Nome do arquivo final (opcional)</label>
+            <input id="prod-nome" type="text" placeholder="ex: anuncio_produto_v1" />
+          </div>
+          <div class="field">
+            <label for="prod-formato">Formato</label>
+            <select id="prod-formato">
+              <option value="original">Original</option>
+              <option value="vertical">Vertical 9:16 (Reels / Shorts / TikTok)</option>
+              <option value="horizontal">Horizontal 16:9 (YouTube / Explicativo)</option>
+              <option value="quadrado">Quadrado 1:1 (Feed)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="prod-texto">Roteiro para narração (opcional — se vazio, transcreve o áudio do vídeo com Whisper)</label>
+          <textarea id="prod-texto" rows="4" placeholder="Cole aqui o texto da narração publicitária ou explicativa..."></textarea>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="prod-voz">Voz PT-BR (Edge TTS)</label>
+            <select id="prod-voz"></select>
+          </div>
+          <div class="field">
+            <label for="prod-estilo">Estilo das legendas</label>
+            <select id="prod-estilo">
+              <option value="publicitario">Publicitário (Amarelo com borda forte)</option>
+              <option value="explicativo">Explicativo (Branco limpo)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="prod-velocidade">Velocidade da voz</label>
+            <input id="prod-velocidade" type="text" value="+0%" placeholder="+10% ou -5%" />
+          </div>
+          <div class="field">
+            <label for="prod-modelo">Modelo Whisper (se usar transcrição)</label>
+            <select id="prod-modelo">
+              <option value="tiny">tiny (muito rápido)</option>
+              <option value="base">base (rápido)</option>
+              <option value="small" selected>small (equilibrado)</option>
+              <option value="medium">medium (alta precisão)</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="checkbox">
+          <input id="prod-manter-audio" type="checkbox" />
+          Manter áudio original baixo (15%) por trás da narração
+        </label>
+
+        <button type="submit" class="btn btn-primary btn-full">Iniciar Produção</button>
+      </form>
+
+      <!-- Aba: Voz -->
+      <form id="form-voz" class="tab-content">
+        <div class="field">
+          <label for="voz-nome">Nome do arquivo</label>
+          <input id="voz-nome" type="text" value="narracao_01" required />
+        </div>
+        <div class="field">
+          <label for="voz-texto">Roteiro da narração</label>
+          <textarea id="voz-texto" rows="5" required placeholder="Digite o texto que será transformado em voz + legenda .srt..."></textarea>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="voz-select">Voz PT-BR</label>
+            <select id="voz-select"></select>
+          </div>
+          <div class="field">
+            <label for="voz-velocidade">Velocidade</label>
+            <input id="voz-velocidade" type="text" value="+0%" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Gerar Áudio + Legenda</button>
+      </form>
+
+      <!-- Aba: Legendar -->
+      <form id="form-legendar" class="tab-content">
+        <div class="field">
+          <label for="leg-video">Vídeo ou áudio (de <code>videos brutos/</code>)</label>
+          <select id="leg-video" required></select>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="leg-modelo">Modelo Whisper</label>
+            <select id="leg-modelo">
+              <option value="tiny">tiny (muito rápido)</option>
+              <option value="base">base (rápido)</option>
+              <option value="small" selected>small (equilibrado)</option>
+              <option value="medium">medium (alta precisão)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="leg-estilo">Estilo</label>
+            <select id="leg-estilo">
+              <option value="explicativo">Explicativo</option>
+              <option value="publicitario">Publicitário</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="leg-formato">Formato de saída</label>
+          <select id="leg-formato">
+            <option value="original">Original</option>
+            <option value="vertical">Vertical 9:16</option>
+            <option value="horizontal">Horizontal 16:9</option>
+            <option value="quadrado">Quadrado 1:1</option>
+          </select>
+        </div>
+        <label class="checkbox">
+          <input id="leg-queimar" type="checkbox" checked />
+          Exportar vídeo MP4 com a legenda gravada na imagem
+        </label>
+        <button type="submit" class="btn btn-primary btn-full">Gerar Legendas Automáticas</button>
+      </form>
+    </section>
+
+    <!-- Coluna direita: Monitoramento ao vivo + Preview -->
+    <section class="right-column">
+      <div class="panel preview-panel">
+        <div class="panel-header">
+          <h2>Preview</h2>
+          <span id="preview-title" class="muted">Selecione um vídeo, áudio ou imagem nas pastas abaixo</span>
+        </div>
+        <div id="preview-box" class="preview-box">
+          <div class="preview-empty">Nenhum arquivo selecionado</div>
+        </div>
+      </div>
+
+      <div class="panel jobs-panel">
+        <div class="panel-header">
+          <h2>Atividades &amp; Logs ao Vivo</h2>
+          <span id="jobs-count" class="muted">0 tarefas</span>
+        </div>
+        <div id="jobs-list" class="jobs-list">
+          <div class="empty-msg">Nenhuma tarefa executada ainda.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Rodapé: Gerenciador das 3 pastas -->
+  <section class="folders-grid">
+    <div class="panel folder-card" data-folder="brutos">
+      <div class="panel-header">
+        <div>
+          <h3>Vídeos Brutos</h3>
+          <span class="muted">videos brutos/</span>
+        </div>
+        <label class="btn btn-sm btn-secondary upload-btn">
+          + Enviar
+          <input type="file" multiple hidden onchange="uploadFiles('brutos', this.files)" />
+        </label>
+      </div>
+      <div id="list-brutos" class="file-list"></div>
+    </div>
+
+    <div class="panel folder-card" data-folder="referencia">
+      <div class="panel-header">
+        <div>
+          <h3>Referência de Estilo</h3>
+          <span class="muted">referencia de estilo/</span>
+        </div>
+        <label class="btn btn-sm btn-secondary upload-btn">
+          + Enviar
+          <input type="file" multiple hidden onchange="uploadFiles('referencia', this.files)" />
+        </label>
+      </div>
+      <div id="list-referencia" class="file-list"></div>
+    </div>
+
+    <div class="panel folder-card" data-folder="exportacao">
+      <div class="panel-header">
+        <div>
+          <h3>Exportação</h3>
+          <span class="muted">exportação/</span>
+        </div>
+        <span id="count-exportacao" class="muted">0 arquivos</span>
+      </div>
+      <div id="list-exportacao" class="file-list"></div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
