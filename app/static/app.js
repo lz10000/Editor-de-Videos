@@ -101,7 +101,22 @@ function stopAllTrackAudios() {
   }
 }
 
-function syncAudioTracks(shouldPlay) {
+function preloadAudioTracks() {
+  for (const a of appState.audios) {
+    const key = `${a.folder}::${a.file}`;
+    let entry = audioElMap.get(a.id);
+    if (!entry || entry.key !== key) {
+      if (entry) { try { entry.el.pause(); } catch (_) {} }
+      const el = new Audio(`/api/media/${a.folder}/${encodeMediaPath(a.file)}`);
+      el.preload = "auto";
+      el.load();
+      entry = { key, el };
+      audioElMap.set(a.id, entry);
+    }
+  }
+}
+
+function syncAudioTracks(shouldPlay, forceSeek = false) {
   const activeIds = new Set(appState.audios.map((a) => a.id));
   for (const [id, entry] of audioElMap.entries()) {
     if (!activeIds.has(id)) {
@@ -123,18 +138,28 @@ function syncAudioTracks(shouldPlay) {
     const el = entry.el;
     el.volume = Math.min(1, Math.max(0, Number(a.volume ?? 1)));
     const localT = appState.playhead - (Number(a.t_start) || 0);
-    const maxDur = Number(a.duration) || el.duration || 9999;
+    const maxDur = Number(a.duration) || (Number.isFinite(el.duration) ? el.duration : 9999);
 
     if (shouldPlay && localT >= 0 && localT < maxDur) {
-      if (Math.abs((el.currentTime || 0) - localT) > 0.22) {
-        try { el.currentTime = localT; } catch (_) {}
+      if (el.readyState >= 1 && !el.seeking) {
+        const drift = Math.abs((el.currentTime || 0) - localT);
+        if (forceSeek || drift > 0.65) {
+          try { el.currentTime = localT; } catch (_) {}
+        }
+      } else if (forceSeek && el.readyState === 0) {
+        el.onloadedmetadata = () => {
+          try { el.currentTime = Math.max(0, appState.playhead - (Number(a.t_start) || 0)); } catch (_) {}
+          if (appState.isPlaying) el.play().catch(() => {});
+        };
       }
       if (el.paused) {
-        el.play().catch(() => {});
+        el.play().catch((err) => {
+          console.warn("Erro ao reproduzir áudio A1:", err);
+        });
       }
     } else {
       if (!el.paused) el.pause();
-      if (localT >= 0 && localT < maxDur && el.readyState >= 1 && Math.abs(el.currentTime - localT) > 0.25) {
+      if (forceSeek && localT >= 0 && localT < maxDur && el.readyState >= 1 && !el.seeking) {
         try { el.currentTime = localT; } catch (_) {}
       }
     }
@@ -299,6 +324,7 @@ async function loadProject(filename) {
   undoStack.length = 0;
   redoStack.length = 0;
   updateUndoButtons();
+  preloadAudioTracks();
   appState.audios.forEach((a) => fetchWaveform(a.folder, a.file));
 
   appState.selectedType = appState.clips.length ? "clip" : null;
@@ -491,6 +517,7 @@ async function addAudioToTimeline(folder, name) {
     duration: info.duration || 5,
     volume: 1.0,
   });
+  preloadAudioTracks();
   fetchWaveform(folder, name);
   renderTimeline();
   toast(`Áudio "${name}" adicionado em A1.`);
@@ -831,13 +858,17 @@ function syncMonitorToPlayhead(autoPlay = false) {
     videoEl.src = `/api/media/${hit.clip.folder}/${encodeURIComponent(hit.clip.video)}`;
     videoEl.onloadedmetadata = () => {
       videoEl.playbackRate = hit.clip.speed || 1;
-      videoEl.volume = Math.min(1, hit.clip.volume ?? 1);
+      const vVol = Math.min(1, Math.max(0, hit.clip.volume ?? 1));
+      videoEl.volume = vVol;
+      videoEl.muted = vVol <= 0.001;
       videoEl.currentTime = hit.sourceTime;
       if (appState.isPlaying || autoPlay) videoEl.play().catch(() => {});
     };
   } else {
     videoEl.playbackRate = hit.clip.speed || 1;
-    videoEl.volume = Math.min(1, hit.clip.volume ?? 1);
+    const vVol = Math.min(1, Math.max(0, hit.clip.volume ?? 1));
+    videoEl.volume = vVol;
+    videoEl.muted = vVol <= 0.001;
     if (Math.abs(videoEl.currentTime - hit.sourceTime) > 0.14) videoEl.currentTime = hit.sourceTime;
     if (autoPlay && videoEl.paused) videoEl.play().catch(() => {});
   }
@@ -856,7 +887,7 @@ function seekTimeline(t) {
   appState.playhead = Math.max(0, Math.min(totalTimelineDur(), t));
   updatePlayheadUI();
   syncMonitorToPlayhead(appState.isPlaying);
-  syncAudioTracks(appState.isPlaying);
+  syncAudioTracks(appState.isPlaying, true);
 }
 
 function stepTimeline(d) {
@@ -877,7 +908,7 @@ function togglePlay() {
     appState.isPlaying = true;
     document.getElementById("btn-play").textContent = "⏸";
     syncMonitorToPlayhead(true);
-    syncAudioTracks(true);
+    syncAudioTracks(true, true);
     tickPlayback();
   }
 }
@@ -891,7 +922,7 @@ function tickPlayback() {
     const localElapsed = (videoEl.currentTime - hit.clip.start) / (hit.clip.speed || 1);
     appState.playhead = Math.max(hit.clipStart, hit.clipStart + localElapsed);
     applyVideoTransform(getInterpolatedTransform(hit.clip, localElapsed));
-    syncAudioTracks(true);
+    syncAudioTracks(true, false);
     if (videoEl.currentTime >= hit.clip.end - 0.04) {
       const nextTime = hit.clipStart + hit.clipDur + 0.01;
       if (nextTime >= totalTimelineDur()) {
@@ -901,7 +932,7 @@ function tickPlayback() {
       }
       appState.playhead = nextTime;
       syncMonitorToPlayhead(true);
-      syncAudioTracks(true);
+      syncAudioTracks(true, false);
     }
     updatePlayheadUI();
   }
@@ -940,7 +971,7 @@ function renderTimeline() {
     ruler.appendChild(tick);
   }
 
-  // Faixa T1 (Pílulas / Hooks / Textos — arrastáveis no tempo e com trim nas bordas)
+  // Faixa T1 (Pílulas / Hooks / Textos — arrastáveis no tempo e com trim nas bordas, 60fps sem recriar DOM)
   const tLane = document.getElementById("lane-text");
   tLane.innerHTML = "";
   appState.overlays.forEach((ov) => {
@@ -951,10 +982,15 @@ function renderTimeline() {
     el.style.width = `${Math.max(36, (ov.t_end - ov.t_start) * px)}px`;
     el.innerHTML = `<div class="ov-trim ov-trim-l" data-oedge="left"></div><span>${ov.kind === "hook" ? "★ " : ""}${esc(ov.text)}</span><div class="ov-trim ov-trim-r" data-oedge="right"></div>`;
     el.addEventListener("mousedown", (e) => {
+      e.preventDefault();
       e.stopPropagation();
-      selectOverlay(ov.id);
+      appState.selectedType = "overlay";
+      appState.selectedId = ov.id;
+      document.querySelectorAll(".text-block.selected").forEach((x) => x.classList.remove("selected"));
+      el.classList.add("selected");
+      syncInspector();
       const edge = e.target.dataset ? e.target.dataset.oedge : null;
-      startOverlayTimeDrag(e, ov, edge || "move", px);
+      startOverlayTimeDrag(e, el, ov, edge || "move", px);
     });
     tLane.appendChild(el);
   });
@@ -1039,16 +1075,17 @@ function renderTimeline() {
     cursor += dur;
   });
 
-  // Faixa A1 (Áudios / Narrações — arrastável horizontalmente)
+  // Faixa A1 (Áudios / Narrações — arrastável horizontalmente em 60fps)
   const aLane = document.getElementById("lane-audio");
   aLane.innerHTML = "";
   if (appState.audios.length) {
     appState.audios.forEach((a) => {
       const w = Math.max(30, (a.duration || 4) * px);
-      const blk = buildWaveBlock(a.t_start * px, w, `🎙 ${a.label}`, appState.waveforms[`${a.folder}::${a.file}`]);
+      const blk = buildWaveBlock(a.t_start * px, w, `🎙 ${a.label} (${a.t_start.toFixed(1)}s)`, appState.waveforms[`${a.folder}::${a.file}`]);
       blk.addEventListener("mousedown", (e) => {
+        e.preventDefault();
         e.stopPropagation();
-        startAudioTimeDrag(e, a, px);
+        startAudioTimeDrag(e, blk, a, px);
       });
       aLane.appendChild(blk);
     });
@@ -1064,13 +1101,17 @@ function renderTimeline() {
   updatePlayheadUI();
 }
 
-function startOverlayTimeDrag(downEvt, ov, mode, px) {
+function startOverlayTimeDrag(downEvt, el, ov, mode, px) {
   const startX = downEvt.clientX;
   const oS = ov.t_start, oE = ov.t_end;
-  let pushed = false;
+  let moved = false;
+  el.style.cursor = "grabbing";
+
   const onMove = (ev) => {
-    if (!pushed) { pushUndo(); pushed = true; }
-    const dt = (ev.clientX - startX) / px;
+    const dx = ev.clientX - startX;
+    if (!moved && Math.abs(dx) < 3) return;
+    if (!moved) { pushUndo(); moved = true; }
+    const dt = dx / px;
     if (mode === "move") {
       const dur = oE - oS;
       ov.t_start = Number(Math.max(0, oS + dt).toFixed(2));
@@ -1080,31 +1121,50 @@ function startOverlayTimeDrag(downEvt, ov, mode, px) {
     } else if (mode === "right") {
       ov.t_end = Number(Math.max(oS + 0.3, oE + dt).toFixed(2));
     }
-    renderTimeline();
-    syncInspector();
+    el.style.left = `${ov.t_start * px}px`;
+    el.style.width = `${Math.max(36, (ov.t_end - ov.t_start) * px)}px`;
+    document.getElementById("ov-start").value = ov.t_start;
+    document.getElementById("ov-end").value = ov.t_end;
     updateMonitorOverlays();
   };
   const onUp = () => {
+    el.style.cursor = "grab";
     window.removeEventListener("mousemove", onMove);
     window.removeEventListener("mouseup", onUp);
+    if (!moved) {
+      seekTimeline(ov.t_start + 0.1);
+    }
+    renderOverlaysList();
+    renderTimeline();
   };
   window.addEventListener("mousemove", onMove);
   window.addEventListener("mouseup", onUp);
 }
 
-function startAudioTimeDrag(downEvt, aud, px) {
+function startAudioTimeDrag(downEvt, blk, aud, px) {
   const startX = downEvt.clientX;
   const orig = aud.t_start || 0;
-  let pushed = false;
+  let moved = false;
+  blk.style.cursor = "grabbing";
+  const tagEl = blk.querySelector(".audio-tag");
+
   const onMove = (ev) => {
-    if (!pushed) { pushUndo(); pushed = true; }
-    aud.t_start = Number(Math.max(0, orig + (ev.clientX - startX) / px).toFixed(2));
-    renderTimeline();
+    const dx = ev.clientX - startX;
+    if (!moved && Math.abs(dx) < 3) return;
+    if (!moved) { pushUndo(); moved = true; }
+    aud.t_start = Number(Math.max(0, orig + dx / px).toFixed(2));
+    blk.style.left = `${aud.t_start * px}px`;
+    if (tagEl) tagEl.textContent = `🎙 ${aud.label} (${aud.t_start.toFixed(1)}s)`;
   };
   const onUp = () => {
+    blk.style.cursor = "grab";
     window.removeEventListener("mousemove", onMove);
     window.removeEventListener("mouseup", onUp);
-    syncAudioTracks(appState.isPlaying);
+    if (moved) {
+      renderTimeline();
+      syncAudioTracks(appState.isPlaying, true);
+      toast(`Áudio movido para ${aud.t_start.toFixed(1)}s`);
+    }
   };
   window.addEventListener("mousemove", onMove);
   window.addEventListener("mouseup", onUp);
