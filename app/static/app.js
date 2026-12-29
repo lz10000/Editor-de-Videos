@@ -855,7 +855,7 @@ function syncMonitorToPlayhead(autoPlay = false) {
   const key = `${hit.clip.folder}::${hit.clip.video}`;
   if (loadedVideoKey !== key) {
     loadedVideoKey = key;
-    videoEl.src = `/api/media/${hit.clip.folder}/${encodeURIComponent(hit.clip.video)}`;
+    videoEl.src = `/api/media/${hit.clip.folder}/${encodeMediaPath(hit.clip.video)}`;
     videoEl.onloadedmetadata = () => {
       videoEl.playbackRate = hit.clip.speed || 1;
       const vVol = Math.min(1, Math.max(0, hit.clip.volume ?? 1));
@@ -1003,7 +1003,7 @@ function renderTimeline() {
     const dur = clipOutDur(clip);
     const left = cursor * px;
     const width = Math.max(34, dur * px);
-    const stripUrl = `/api/filmstrip/${clip.folder}/${encodeURIComponent(clip.video)}`;
+    const stripUrl = `/api/filmstrip/${clip.folder}/${encodeMediaPath(clip.video)}`;
 
     const el = document.createElement("div");
     const isSel = appState.selectedType === "clip" && appState.selectedId === clip.id;

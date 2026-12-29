@@ -1259,6 +1259,8 @@ input[type="range"] {
 .live-pill.c-red .pdot { background: #dc2626; }
 .live-pill.c-orange { border-color: #ea580c; }
 .live-pill.c-orange .pdot { background: #ea580c; }
+.live-pill.c-yellow { border-color: #facc15; }
+.live-pill.c-yellow .pdot { background: #facc15; }
 .live-pill.c-purple { border-color: #9333ea; }
 .live-pill.c-purple .pdot { background: #9333ea; }
 

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "historyId": "c30f1420-6390-40e8-bd59-6e5822898860",
+  "currentRevision": null,
+  "pendingChanges": false,
+  "files": {
+    "index.html": {
+      "hash": "3fd3b6582152f9f65330984dce77ed22f030245cac0828cca6c13bfc50283476",
+      "content": "C:\\Users\\LuizJúnior\\.cache\\hyperframes\\history\\c30f1420-6390-40e8-bd59-6e5822898860\\blobs\\3f\\3fd3b6582152f9f65330984dce77ed22f030245cac0828cca6c13bfc50283476"
+    }
+  },
+  "revisions": {},
+  "checks": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "e3487880-8fe0-464e-93bd-cc0575ebcb7a",
+      "completedAt": 1798577572884,
+      "output": "C:\\Editor de videos\\projetos\\assets\\cenas_gravidade_invertida_quantica\\cena05_comparativo.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  },
+  "pendingArtifactCleanup": []
+}

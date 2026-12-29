@@ -651,13 +651,23 @@ def start_produzir(req: ProduzirRequest) -> dict[str, Any]:
     return create_job(f"Produzir: {nome_base}.mp4 ({req.estilo})", "produzir", cmd, expected)
 
 
-@app.get("/api/probe/{folder}/{filename}")
-def probe_media(folder: str, filename: str) -> dict[str, Any]:
+def resolve_safe_path(folder: str, filename: str) -> Path:
     if folder not in FOLDERS:
         raise HTTPException(status_code=404, detail="Pasta não encontrada.")
-    fpath = FOLDERS[folder] / safe_filename(filename)
-    if not fpath.exists():
+    base = FOLDERS[folder].resolve()
+    fpath = (base / filename).resolve()
+    try:
+        fpath.relative_to(base)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Caminho inválido.")
+    if not fpath.exists() or not fpath.is_file():
         raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
+    return fpath
+
+
+@app.get("/api/probe/{folder}/{filename:path}")
+def probe_media(folder: str, filename: str) -> dict[str, Any]:
+    fpath = resolve_safe_path(folder, filename)
     cmd = [
         find_binary("ffprobe"),
         "-v",
@@ -703,13 +713,9 @@ def _cache_key(fpath: Path, suffix: str) -> Path:
     return CACHE_DIR / f"{h}_{suffix}"
 
 
-@app.get("/api/thumb/{folder}/{filename}")
+@app.get("/api/thumb/{folder}/{filename:path}")
 def get_thumbnail(folder: str, filename: str) -> FileResponse:
-    if folder not in FOLDERS:
-        raise HTTPException(status_code=404, detail="Pasta não encontrada.")
-    fpath = FOLDERS[folder] / safe_filename(filename)
-    if not fpath.exists():
-        raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
+    fpath = resolve_safe_path(folder, filename)
     out = _cache_key(fpath, "thumb.jpg")
     if not out.exists():
         cmd = [
@@ -734,13 +740,9 @@ def get_thumbnail(folder: str, filename: str) -> FileResponse:
     return FileResponse(out, media_type="image/jpeg")
 
 
-@app.get("/api/filmstrip/{folder}/{filename}")
+@app.get("/api/filmstrip/{folder}/{filename:path}")
 def get_filmstrip(folder: str, filename: str) -> FileResponse:
-    if folder not in FOLDERS:
-        raise HTTPException(status_code=404, detail="Pasta não encontrada.")
-    fpath = FOLDERS[folder] / safe_filename(filename)
-    if not fpath.exists():
-        raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
+    fpath = resolve_safe_path(folder, filename)
     out = _cache_key(fpath, "strip.jpg")
     if not out.exists():
         info = probe_media(folder, filename)

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #0B1020;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #F8FAFC;
+    }
+    #root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      background: radial-gradient(circle at 50% 48%, #161C36 0%, #0B1020 75%);
+      overflow: hidden;
+    }
+    .stage {
+      position: absolute;
+      left: 76px;
+      right: 76px;
+      top: 330px;
+      bottom: 430px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 38px;
+    }
+    .myth-card {
+      background: rgba(244, 63, 94, 0.12);
+      border: 3px solid #F43F5E;
+      border-radius: 28px;
+      padding: 36px 38px;
+      display: flex;
+      align-items: center;
+      gap: 30px;
+    }
+    .x-badge {
+      width: 96px;
+      height: 96px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: #F43F5E;
+      color: #fff;
+      font-size: 56px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 30px rgba(244, 63, 94, 0.45);
+    }
+    .myth-title { font-size: 38px; font-weight: 900; color: #FDA4AF; }
+    .myth-sub { font-size: 27px; color: #E2E8F0; margin-top: 8px; line-height: 1.3; }
+
+    .chart-card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 3px solid #38BDF8;
+      border-radius: 28px;
+      padding: 38px;
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+    }
+    .chart-title { font-size: 34px; font-weight: 800; color: #38BDF8; }
+    .dots-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 16px;
+      padding: 12px 0;
+    }
+    .dot {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(34, 197, 94, 0.85);
+      border: 3px solid #86EFAC;
+      margin: 0 auto;
+    }
+    .dot.rep {
+      background: #F43F5E;
+      border-color: #FDA4AF;
+      box-shadow: 0 0 22px rgba(244, 63, 94, 0.75);
+    }
+    .legend-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .leg-item { display: flex; align-items: center; gap: 12px; }
+    .leg-dot { width: 22px; height: 22px; border-radius: 50%; }
+    .bar-wrap {
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.88);
+      overflow: hidden;
+      display: flex;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+    }
+    .bar-sub {
+      width: 15%;
+      background: #F43F5E;
+    }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="cena05" data-start="0" data-duration="9.42" data-width="1080" data-height="1920" data-fps="30">
+    <div class="stage">
+      <div id="myth" class="myth-card">
+        <div class="x-badge">✕</div>
+        <div>
+          <div class="myth-title">NÃO CRIA ANTIGRAVIDADE</div>
+          <div class="myth-sub">Sem carros voadores ou "desligar" a gravidade</div>
+        </div>
+      </div>
+
+      <div id="chart" class="chart-card">
+        <div class="chart-title">Conjunto total das medições</div>
+        <div class="dots-grid">
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+          <div class="dot"></div><div class="dot"></div><div class="dot rep"></div><div class="dot rep"></div><div class="dot rep"></div>
+        </div>
+        <div class="bar-wrap"><div id="bar-sub" class="bar-sub"></div></div>
+        <div class="legend-row">
+          <div class="leg-item"><span class="leg-dot" style="background:#22C55E"></span><span style="color:#86EFAC">Média total: SEMPRE atrativa</span></div>
+          <div class="leg-item"><span class="leg-dot" style="background:#F43F5E"></span><span style="color:#FDA4AF">Subconjunto selecionado</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.from("#myth", { opacity: 0, y: -45, scale: 0.92, duration: 0.75, ease: "power3.out" }, 0.25)
+      .from("#chart", { opacity: 0, y: 55, duration: 0.8, ease: "power3.out" }, 2.2)
+      .from(".dot", { opacity: 0, scale: 0.2, stagger: 0.04, duration: 0.4, ease: "back.out(1.7)" }, 3.0)
+      .to(".dot.rep", { scale: 1.24, duration: 0.55, yoyo: true, repeat: 2, ease: "sine.inOut" }, 5.4);
+    window.__timelines["cena05"] = tl;
+  </script>
+</body>
+</html>
