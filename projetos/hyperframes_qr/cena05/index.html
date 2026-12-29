@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #0B1020;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #F8FAFC;
+    }
+    #root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      background: radial-gradient(circle at 50% 46%, #13223D 0%, #0B1020 75%);
+      overflow: hidden;
+    }
+    .stage {
+      position: absolute;
+      left: 72px;
+      right: 72px;
+      top: 330px;
+      bottom: 430px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 28px;
+    }
+    .title {
+      font-size: 40px;
+      font-weight: 900;
+      text-align: center;
+      color: #F8FAFC;
+      margin-bottom: 8px;
+    }
+    .lvl-card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 3px solid #253655;
+      border-radius: 24px;
+      padding: 28px 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .lvl-card.best {
+      border-color: #22C55E;
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.16), rgba(15, 23, 42, 0.96));
+      box-shadow: 0 20px 55px rgba(34, 197, 94, 0.22);
+    }
+    .lvl-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .lvl-name { font-size: 36px; font-weight: 900; color: #F8FAFC; }
+    .lvl-pct { font-size: 38px; font-weight: 900; color: #38BDF8; }
+    .lvl-card.best .lvl-pct { color: #22C55E; }
+    .bar-bg {
+      height: 26px;
+      background: #0B1020;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.12);
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transform-origin: left center;
+    }
+    .f-l { width: 24%; background: #38BDF8; }
+    .f-m { width: 50%; background: #38BDF8; }
+    .f-q { width: 82%; background: #FACC15; }
+    .f-h { width: 100%; background: linear-gradient(90deg, #22C55E, #4ADE80); }
+    .lvl-sub { font-size: 24px; color: #94A3B8; font-weight: 600; }
+    .lvl-card.best .lvl-sub { color: #86EFAC; }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="cena05" data-start="0" data-duration="10.19" data-width="1080" data-height="1920" data-fps="30">
+    <div class="stage">
+      <div id="hdr" class="title">Níveis de Correção de Erro</div>
+
+      <div id="c-l" class="lvl-card">
+        <div class="lvl-top"><span class="lvl-name">Nível L (Low)</span><span class="lvl-pct">7%</span></div>
+        <div class="bar-bg"><div id="b-l" class="bar-fill f-l"></div></div>
+        <div class="lvl-sub">Recupera pequenos riscos e sujeiras</div>
+      </div>
+
+      <div id="c-m" class="lvl-card">
+        <div class="lvl-top"><span class="lvl-name">Nível M (Medium)</span><span class="lvl-pct">15%</span></div>
+        <div class="bar-bg"><div id="b-m" class="bar-fill f-m"></div></div>
+        <div class="lvl-sub">Padrão equilibrado do dia a dia</div>
+      </div>
+
+      <div id="c-q" class="lvl-card">
+        <div class="lvl-top"><span class="lvl-name">Nível Q (Quartile)</span><span class="lvl-pct" style="color:#FACC15">25%</span></div>
+        <div class="bar-bg"><div id="b-q" class="bar-fill f-q"></div></div>
+        <div class="lvl-sub">Alta resistência para ambientes industriais</div>
+      </div>
+
+      <div id="c-h" class="lvl-card best">
+        <div class="lvl-top"><span class="lvl-name">Nível H (High)</span><span class="lvl-pct">30%</span></div>
+        <div class="bar-bg"><div id="b-h" class="bar-fill f-h"></div></div>
+        <div class="lvl-sub">Máxima proteção — suporta quase 1/3 destruído</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.from("#hdr", { opacity: 0, y: -30, duration: 0.5 }, 0.1)
+      .from("#c-l", { opacity: 0, x: -60, duration: 0.55, ease: "power3.out" }, 1.2)
+      .from("#b-l", { scaleX: 0, duration: 0.6, ease: "power2.out" }, 1.5)
+      .from("#c-m", { opacity: 0, x: -60, duration: 0.55, ease: "power3.out" }, 2.7)
+      .from("#b-m", { scaleX: 0, duration: 0.6, ease: "power2.out" }, 3.0)
+      .from("#c-q", { opacity: 0, x: -60, duration: 0.55, ease: "power3.out" }, 4.2)
+      .from("#b-q", { scaleX: 0, duration: 0.6, ease: "power2.out" }, 4.5)
+      .from("#c-h", { opacity: 0, scale: 0.88, y: 40, duration: 0.7, ease: "back.out(1.4)" }, 5.9)
+      .from("#b-h", { scaleX: 0, duration: 0.8, ease: "power2.out" }, 6.3)
+      .to("#c-h", { scale: 1.03, duration: 0.55, yoyo: true, repeat: 1, ease: "sine.inOut" }, 7.8);
+    window.__timelines["cena05"] = tl;
+  </script>
+</body>
+</html>

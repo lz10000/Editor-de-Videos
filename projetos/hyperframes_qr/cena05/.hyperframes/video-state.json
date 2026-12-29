@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "historyId": "864d74b6-0c48-4a1e-bcb6-9c4bfac19e50",
+  "currentRevision": null,
+  "pendingChanges": false,
+  "files": {
+    "index.html": {
+      "hash": "0475807f7e8dfa94393ebe8f1bd05555c2d42d69f6e7f6c32e88a23113eda7de",
+      "content": "C:\\Users\\LuizJúnior\\.cache\\hyperframes\\history\\864d74b6-0c48-4a1e-bcb6-9c4bfac19e50\\blobs\\04\\0475807f7e8dfa94393ebe8f1bd05555c2d42d69f6e7f6c32e88a23113eda7de"
+    }
+  },
+  "revisions": {},
+  "checks": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "3e669884-dd7d-4786-9481-417c2bddb55d",
+      "completedAt": 1798582753730,
+      "output": "C:\\Editor de videos\\projetos\\assets\\cenas_qr_code_recuperacao\\cena05_niveis.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  },
+  "pendingArtifactCleanup": []
+}

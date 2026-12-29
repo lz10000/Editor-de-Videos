@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "historyId": "fcd22a94-9196-4074-93c1-cb54aad6e4ac",
+  "currentRevision": null,
+  "pendingChanges": false,
+  "files": {
+    "index.html": {
+      "hash": "28ff1f91a0a1628cbacb5f719ba6d2c787ed1982ccd92d6f98eb5a517dd0696c",
+      "content": "C:\\Users\\LuizJúnior\\.cache\\hyperframes\\history\\fcd22a94-9196-4074-93c1-cb54aad6e4ac\\blobs\\28\\28ff1f91a0a1628cbacb5f719ba6d2c787ed1982ccd92d6f98eb5a517dd0696c"
+    }
+  },
+  "revisions": {},
+  "checks": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "12c145de-8026-44f4-bddd-9334f2f53ede",
+      "completedAt": 1798582601729,
+      "output": "C:\\Editor de videos\\projetos\\assets\\cenas_qr_code_recuperacao\\cena03_cantos.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  }
+}
