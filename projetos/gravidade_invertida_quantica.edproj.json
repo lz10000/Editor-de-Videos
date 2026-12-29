@@ -15,66 +15,86 @@
         "folder": "projetos",
         "video": "assets/cenas_gravidade_invertida_quantica/cena01_hook.mp4",
         "duration": 6.44,
-        "start": 0.0,
+        "start": 0,
         "end": 6.44,
-        "speed": 1.0,
-        "volume": 0.0,
+        "speed": 1,
+        "volume": 0,
         "keyframes": [
-          { "t": 0.0, "scale": 1.0, "x": 0, "y": 0 },
-          { "t": 6.44, "scale": 1.15, "x": 0, "y": -5 }
+          {
+            "t": 0,
+            "scale": 1,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "t": 6.44,
+            "scale": 1.15,
+            "x": 0,
+            "y": -5
+          }
         ]
       },
       {
         "folder": "projetos",
         "video": "assets/cenas_gravidade_invertida_quantica/cena02_instituicoes.mp4",
         "duration": 8.29,
-        "start": 0.0,
+        "start": 0,
         "end": 8.29,
-        "speed": 1.0,
-        "volume": 0.0,
+        "speed": 1,
+        "volume": 0,
         "keyframes": []
       },
       {
         "folder": "projetos",
         "video": "assets/cenas_gravidade_invertida_quantica/cena03_superposicao.mp4",
         "duration": 9.76,
-        "start": 0.0,
+        "start": 0,
         "end": 9.76,
-        "speed": 1.0,
-        "volume": 0.0,
+        "speed": 1,
+        "volume": 0,
         "keyframes": []
       },
       {
         "folder": "projetos",
         "video": "assets/cenas_gravidade_invertida_quantica/cena04_interferencia.mp4",
         "duration": 10.84,
-        "start": 0.0,
+        "start": 0,
         "end": 10.84,
-        "speed": 1.0,
-        "volume": 0.0,
+        "speed": 1,
+        "volume": 0,
         "keyframes": []
       },
       {
         "folder": "projetos",
         "video": "assets/cenas_gravidade_invertida_quantica/cena05_comparativo.mp4",
         "duration": 9.42,
-        "start": 0.0,
+        "start": 0,
         "end": 9.42,
-        "speed": 1.0,
-        "volume": 0.0,
+        "speed": 1,
+        "volume": 0,
         "keyframes": []
       },
       {
         "folder": "projetos",
         "video": "assets/cenas_gravidade_invertida_quantica/cena06_futuro.mp4",
         "duration": 9.04,
-        "start": 0.0,
+        "start": 0,
         "end": 9.04,
-        "speed": 1.0,
-        "volume": 0.0,
+        "speed": 1,
+        "volume": 0,
         "keyframes": [
-          { "t": 0.0, "scale": 1.0, "x": -3, "y": 3 },
-          { "t": 9.04, "scale": 1.12, "x": 3, "y": -3 }
+          {
+            "t": 0,
+            "scale": 1,
+            "x": -3,
+            "y": 3
+          },
+          {
+            "t": 9.04,
+            "scale": 1.12,
+            "x": 3,
+            "y": -3
+          }
         ]
       }
     ],
@@ -87,7 +107,7 @@
         "animation": "slide_down",
         "x_pct": 50,
         "y_pct": 7,
-        "t_start": 0.0,
+        "t_start": 0,
         "t_end": 6.44
       },
       {
@@ -162,9 +182,9 @@
         "label": "Narração PT-BR (Antonio)",
         "folder": "projetos",
         "file": "assets/gravidade_invertida_quantica_narracao.mp3",
-        "t_start": 0.0,
+        "t_start": 0,
         "duration": 53.78,
-        "volume": 1.0
+        "volume": 1
       }
     ],
     "subtitles": {
