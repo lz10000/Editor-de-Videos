@@ -941,9 +941,21 @@ input[type="range"] {
   border-bottom: 1px solid #17171f;
 }
 
-.tl-row-sm { height: 34px; }
-.tl-row-video { height: 74px; }
-.tl-row-audio { height: 52px; }
+.tl-tool:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.tl-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+  margin: 0 2px;
+}
+
+.tl-row-sm { height: 36px; }
+.tl-row-video { height: 82px; }
+.tl-row-audio { height: 54px; }
 
 .tl-lane {
   flex: 1;
@@ -958,19 +970,57 @@ input[type="range"] {
 /* Blocos da Timeline */
 .clip-block {
   position: absolute;
-  top: 4px;
-  bottom: 4px;
+  top: 5px;
+  bottom: 5px;
   border-radius: 6px;
   overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.14);
-  background-color: #1f2937;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  background-color: #161822;
   background-repeat: repeat-x;
+  background-position: left center;
   background-size: auto 100%;
-  cursor: pointer;
+  cursor: grab;
   user-select: none;
   display: flex;
   align-items: flex-end;
+  transition: border-color 0.1s;
 }
+
+.clip-block.dragging-clip {
+  opacity: 0.45;
+  cursor: grabbing;
+}
+
+.clip-block.drop-target {
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.45);
+}
+
+.audio-block {
+  cursor: grab;
+}
+
+.text-block {
+  cursor: grab;
+  position: absolute;
+}
+
+.ov-trim {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+  background: rgba(255, 255, 255, 0.3);
+  opacity: 0;
+}
+
+.text-block:hover .ov-trim {
+  opacity: 1;
+}
+
+.ov-trim-l { left: 0; }
+.ov-trim-r { right: 0; }
 
 .clip-block.selected {
   border-color: var(--cyan);
@@ -1154,10 +1204,28 @@ input[type="range"] {
   z-index: 15;
 }
 
+.live-overlay-item {
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none;
+}
+
+.live-overlay-item:hover {
+  outline: 1.5px dashed rgba(6, 182, 212, 0.85);
+  outline-offset: 3px;
+}
+
+.live-overlay-item.selected-ov {
+  outline: 2px solid #06b6d4;
+  outline-offset: 3px;
+}
+
+.live-overlay-item:active {
+  cursor: grabbing;
+}
+
 .live-pill {
   position: absolute;
-  top: 9%;
-  left: 50%;
   transform: translateX(-50%);
   background: #fff;
   color: #161822;
@@ -1196,8 +1264,6 @@ input[type="range"] {
 
 .live-hook {
   position: absolute;
-  top: 8%;
-  left: 50%;
   transform: translateX(-50%);
   width: 90%;
   display: flex;
@@ -1229,8 +1295,6 @@ input[type="range"] {
 
 .live-textbox {
   position: absolute;
-  bottom: 14%;
-  left: 50%;
   transform: translateX(-50%);
   background: rgba(10, 10, 16, 0.78);
   color: #fff;

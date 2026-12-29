@@ -401,6 +401,9 @@
     <section class="nle-timeline">
       <div class="tl-bar">
         <div class="tl-bar-left">
+          <button id="btn-undo" class="tl-tool" title="Desfazer (Ctrl+Z)" onclick="undoAction()" disabled>↶ Desfazer</button>
+          <button id="btn-redo" class="tl-tool" title="Refazer (Ctrl+Y)" onclick="redoAction()" disabled>↷ Refazer</button>
+          <span class="tl-sep"></span>
           <button class="tl-tool" title="Dividir na agulha (S)" onclick="splitAtPlayhead()">✂ Dividir <span>S</span></button>
           <button class="tl-tool" title="Adicionar Keyframe ◆ (K)" onclick="addKeyframeAtPlayhead()">◆ Keyframe <span>K</span></button>
           <button class="tl-tool" title="Duplicar clipe" onclick="duplicateSelected()">⧉ Duplicar</button>
@@ -409,7 +412,7 @@
           <button class="tl-tool tl-tool-danger" title="Excluir (Del)" onclick="deleteSelected()">🗑 Excluir</button>
         </div>
         <div class="tl-bar-right">
-          <span class="tl-hint">Clique nas pílulas (T1) ou clipes (V1) para editar · ◆ = Keyframe</span>
+          <span class="tl-hint">Arraste clipes em V1 · Arraste pílulas na tela ou em T1 · Ctrl+Z desfaz</span>
           <div class="zoom-box">
             <span>−</span>
             <input id="tl-zoom" type="range" min="18" max="140" value="45" oninput="renderTimeline()" />

@@ -509,11 +509,16 @@ async def upload_files(folder: str, files: list[UploadFile] = File(...)) -> dict
     return {"uploaded": saved}
 
 
-@app.get("/api/media/{folder}/{filename}")
+@app.get("/api/media/{folder}/{filename:path}")
 def get_media(folder: str, filename: str) -> FileResponse:
     if folder not in FOLDERS:
         raise HTTPException(status_code=404, detail="Pasta não encontrada.")
-    fpath = FOLDERS[folder] / safe_filename(filename)
+    base = FOLDERS[folder].resolve()
+    fpath = (base / filename).resolve()
+    try:
+        fpath.relative_to(base)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Caminho inválido.")
     if not fpath.exists() or not fpath.is_file():
         raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
     return FileResponse(fpath)
@@ -761,11 +766,16 @@ def get_filmstrip(folder: str, filename: str) -> FileResponse:
     return FileResponse(out, media_type="image/jpeg")
 
 
-@app.get("/api/waveform/{folder}/{filename}")
+@app.get("/api/waveform/{folder}/{filename:path}")
 def get_waveform(folder: str, filename: str, samples: int = 120) -> dict[str, Any]:
     if folder not in FOLDERS:
         raise HTTPException(status_code=404, detail="Pasta não encontrada.")
-    fpath = FOLDERS[folder] / safe_filename(filename)
+    base = FOLDERS[folder].resolve()
+    fpath = (base / filename).resolve()
+    try:
+        fpath.relative_to(base)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Caminho inválido.")
     if not fpath.exists():
         raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
     samples = max(24, min(300, samples))

@@ -358,7 +358,7 @@ def renderizar_projeto(project_path: Path, out_override: Path | None = None) -> 
             a_inputs.append((next_idx, ac))
             next_idx += 1
 
-        ov_inputs: list[tuple[int, dict[str, Any], int]] = []
+        ov_inputs: list[tuple[int, dict[str, Any], int, int]] = []
         for idx, ov in enumerate(overlays):
             txt = (ov.get("text") or "").strip()
             if not txt:
@@ -368,15 +368,21 @@ def renderizar_projeto(project_path: Path, out_override: Path | None = None) -> 
             color = ov.get("color", "blue")
             if kind == "hook":
                 draw_hook_png(w, txt, ov.get("subtext", ""), color, png_path)
-                y_pos = int(ov.get("y", int(h * 0.055)))
+                default_y_pct = 8.0
             elif kind == "text":
                 draw_text_box_png(w, txt, color, png_path)
-                y_pos = int(ov.get("y", int(h * 0.72)))
+                default_y_pct = 78.0
             else:
                 draw_pill_png(w, txt, color, png_path)
-                y_pos = int(ov.get("y", int(h * 0.065)))
+                default_y_pct = 9.0
+
+            x_pct = float(ov.get("x_pct", 50.0))
+            y_pct = float(ov.get("y_pct", default_y_pct))
+            # PNG tem largura w com elemento centralizado; deslocamento em relacao ao centro (50%)
+            x_pos = int(((x_pct - 50.0) / 100.0) * w)
+            y_pos = int((y_pct / 100.0) * h)
             cmd.extend(["-i", str(png_path)])
-            ov_inputs.append((next_idx, ov, y_pos))
+            ov_inputs.append((next_idx, ov, x_pos, y_pos))
             next_idx += 1
 
         fc: list[str] = []
@@ -443,13 +449,13 @@ def renderizar_projeto(project_path: Path, out_override: Path | None = None) -> 
             )
             cur_v = "vbar"
 
-        # Overlays com animacoes de entrada (HyperFrames / Manim)
-        for k, (in_i, ov, y_pos) in enumerate(ov_inputs):
+        # Overlays com animacoes de entrada e posicao X/Y editavel
+        for k, (in_i, ov, x_pos, y_pos) in enumerate(ov_inputs):
             nxt = f"vov{k}"
             t0 = float(ov.get("t_start", 0.0))
             t1 = float(ov.get("t_end", total_dur))
             anim = ov.get("animation", "none")
-            x_expr = "0"
+            x_expr = str(x_pos)
             y_expr = str(y_pos)
             ov_src = f"[{in_i}:v]"
 
@@ -458,7 +464,7 @@ def renderizar_projeto(project_path: Path, out_override: Path | None = None) -> 
             elif anim == "slide_up":
                 y_expr = f"{y_pos}+90*(1-clip((t-{t0:.3f})/0.30,0,1))"
             elif anim == "slide_left":
-                x_expr = f"-240*(1-clip((t-{t0:.3f})/0.30,0,1))"
+                x_expr = f"{x_pos}-240*(1-clip((t-{t0:.3f})/0.30,0,1))"
             elif anim == "fade_in":
                 ov_lbl = f"ovf{k}"
                 fc.append(f"[{in_i}:v]format=rgba,fade=t=in:st={t0:.3f}:d=0.35:alpha=1[{ov_lbl}]")

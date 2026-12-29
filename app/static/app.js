@@ -26,7 +26,120 @@ const appState = {
 let nextId = 1;
 let rafId = null;
 let loadedVideoKey = null;
-let previewAudioEls = [];
+const audioElMap = new Map(); // audioClipId -> { key, el }
+const undoStack = [];
+const redoStack = [];
+const MAX_HISTORY = 40;
+let draggedClipId = null;
+
+function snapshotState() {
+  return JSON.stringify({
+    clips: appState.clips,
+    overlays: appState.overlays,
+    audios: appState.audios,
+    subtitle: appState.subtitle,
+    formato: appState.formato,
+    progressBar: appState.progressBar,
+    fade: appState.fade,
+  });
+}
+
+function pushUndo() {
+  undoStack.push(snapshotState());
+  if (undoStack.length > MAX_HISTORY) undoStack.shift();
+  redoStack.length = 0;
+  updateUndoButtons();
+}
+
+function restoreSnapshot(raw) {
+  const s = JSON.parse(raw);
+  appState.clips = s.clips || [];
+  appState.overlays = s.overlays || [];
+  appState.audios = s.audios || [];
+  appState.subtitle = s.subtitle || null;
+  appState.progressBar = Boolean(s.progressBar);
+  appState.fade = Boolean(s.fade);
+  setAspect(s.formato || "original");
+  document.getElementById("proj-progress-bar").checked = appState.progressBar;
+  document.getElementById("proj-fade").checked = appState.fade;
+  renderOverlaysList();
+  renderTimeline();
+  syncInspector();
+  syncMonitorToPlayhead(false);
+  updateUndoButtons();
+}
+
+function undoAction() {
+  if (!undoStack.length) return;
+  redoStack.push(snapshotState());
+  restoreSnapshot(undoStack.pop());
+  toast("Desfeito (Ctrl+Z)");
+}
+
+function redoAction() {
+  if (!redoStack.length) return;
+  undoStack.push(snapshotState());
+  restoreSnapshot(redoStack.pop());
+  toast("Refeito (Ctrl+Y)");
+}
+
+function updateUndoButtons() {
+  const u = document.getElementById("btn-undo");
+  const r = document.getElementById("btn-redo");
+  if (u) u.disabled = undoStack.length === 0;
+  if (r) r.disabled = redoStack.length === 0;
+}
+
+/* ===== Áudio sincronizado da faixa A1 ===== */
+function encodeMediaPath(path) {
+  return String(path).split("/").map(encodeURIComponent).join("/");
+}
+
+function stopAllTrackAudios() {
+  for (const entry of audioElMap.values()) {
+    try { entry.el.pause(); } catch (_) {}
+  }
+}
+
+function syncAudioTracks(shouldPlay) {
+  const activeIds = new Set(appState.audios.map((a) => a.id));
+  for (const [id, entry] of audioElMap.entries()) {
+    if (!activeIds.has(id)) {
+      try { entry.el.pause(); } catch (_) {}
+      audioElMap.delete(id);
+    }
+  }
+
+  for (const a of appState.audios) {
+    const key = `${a.folder}::${a.file}`;
+    let entry = audioElMap.get(a.id);
+    if (!entry || entry.key !== key) {
+      if (entry) { try { entry.el.pause(); } catch (_) {} }
+      const el = new Audio(`/api/media/${a.folder}/${encodeMediaPath(a.file)}`);
+      el.preload = "auto";
+      entry = { key, el };
+      audioElMap.set(a.id, entry);
+    }
+    const el = entry.el;
+    el.volume = Math.min(1, Math.max(0, Number(a.volume ?? 1)));
+    const localT = appState.playhead - (Number(a.t_start) || 0);
+    const maxDur = Number(a.duration) || el.duration || 9999;
+
+    if (shouldPlay && localT >= 0 && localT < maxDur) {
+      if (Math.abs((el.currentTime || 0) - localT) > 0.22) {
+        try { el.currentTime = localT; } catch (_) {}
+      }
+      if (el.paused) {
+        el.play().catch(() => {});
+      }
+    } else {
+      if (!el.paused) el.pause();
+      if (localT >= 0 && localT < maxDur && el.readyState >= 1 && Math.abs(el.currentTime - localT) > 0.25) {
+        try { el.currentTime = localT; } catch (_) {}
+      }
+    }
+  }
+}
 
 function toast(msg) {
   const el = document.getElementById("toast");
@@ -120,6 +233,8 @@ function buildProjectPayload() {
         subtext: o.subtext || "",
         color: o.color || "blue",
         animation: o.animation || "none",
+        x_pct: o.x_pct ?? 50,
+        y_pct: o.y_pct ?? (o.kind === "hook" ? 8 : o.kind === "text" ? 78 : 9),
         t_start: o.t_start,
         t_end: o.t_end,
       })),
@@ -173,9 +288,18 @@ async function loadProject(filename) {
     id: nextId++,
     keyframes: c.keyframes || [],
   }));
-  appState.overlays = (tracks.overlays || []).map((o) => ({ ...o, id: nextId++ }));
+  appState.overlays = (tracks.overlays || []).map((o) => ({
+    ...o,
+    id: nextId++,
+    x_pct: o.x_pct ?? 50,
+    y_pct: o.y_pct ?? (o.kind === "hook" ? 8 : o.kind === "text" ? 78 : 9),
+  }));
   appState.audios = (tracks.audio || []).map((a) => ({ ...a, id: nextId++ }));
   appState.subtitle = tracks.subtitles || null;
+  undoStack.length = 0;
+  redoStack.length = 0;
+  updateUndoButtons();
+  appState.audios.forEach((a) => fetchWaveform(a.folder, a.file));
 
   appState.selectedType = appState.clips.length ? "clip" : null;
   appState.selectedId = appState.clips[0]?.id || null;
@@ -332,6 +456,7 @@ async function deleteMediaFile(folder, name) {
 async function addClipToTimeline(folder, name) {
   const res = await fetch(`/api/probe/${folder}/${encodeURIComponent(name)}`);
   if (!res.ok) return toast("Erro ao ler vídeo.");
+  pushUndo();
   const info = await res.json();
   const clip = {
     id: nextId++,
@@ -389,6 +514,7 @@ function onSubtitleChange() {
 }
 
 function addOverlayAtPlayhead(kind) {
+  pushUndo();
   const t0 = Number(appState.playhead.toFixed(1));
   const t1 = Number((t0 + 4).toFixed(1));
   const ov = {
@@ -397,6 +523,9 @@ function addOverlayAtPlayhead(kind) {
     text: kind === "hook" ? "TÍTULO HOOK!" : kind === "pill" ? "PASSO IMPORTANTE" : "Texto na tela",
     subtext: kind === "hook" ? "ASSISTA ATÉ O FIM!" : "",
     color: kind === "hook" ? "red" : "blue",
+    animation: "none",
+    x_pct: 50,
+    y_pct: kind === "hook" ? 8 : kind === "text" ? 78 : 9,
     t_start: t0,
     t_end: t1,
   };
@@ -456,6 +585,7 @@ function updateSelectedOverlay() {
 }
 
 function deleteSelectedOverlay() {
+  pushUndo();
   appState.overlays = appState.overlays.filter((o) => o.id !== appState.selectedId);
   appState.selectedType = null;
   appState.selectedId = null;
@@ -512,6 +642,7 @@ function addKeyframeAtPlayhead() {
   const hit = getClipAtTimelineTime(appState.playhead);
   const clip = appState.selectedType === "clip" ? appState.clips.find((c) => c.id === appState.selectedId) : hit?.clip;
   if (!clip) return toast("Selecione um clipe de vídeo na timeline primeiro.");
+  pushUndo();
   if (!clip.keyframes) clip.keyframes = [];
 
   const clipStart = getClipTimelineStart(clip.id);
@@ -538,6 +669,7 @@ function addKeyframeAtPlayhead() {
 function applyClipAnimPreset(preset) {
   const clip = appState.clips.find((c) => c.id === appState.selectedId);
   if (!clip) return toast("Selecione um clipe na timeline primeiro.");
+  pushUndo();
   const d = Number(clipOutDur(clip).toFixed(2));
   const map = {
     zoom_in: [{ t: 0, scale: 1.0, x: 0, y: 0 }, { t: d, scale: 1.18, x: 0, y: 0 }],
@@ -610,18 +742,65 @@ function updateMonitorOverlays() {
   layer.innerHTML = active
     .map((o) => {
       const animCls = o.animation && o.animation !== "none" ? `anim-${esc(o.animation)}` : "";
+      const selCls = appState.selectedType === "overlay" && appState.selectedId === o.id ? "selected-ov" : "";
+      const xPct = o.x_pct ?? 50;
+      const yPct = o.y_pct ?? (o.kind === "hook" ? 8 : o.kind === "text" ? 78 : 9);
+      const posStyle = `left:${xPct}%;top:${yPct}%;`;
       if (o.kind === "hook") {
-        return `<div class="live-hook ${animCls}">
+        return `<div class="live-hook live-overlay-item ${animCls} ${selCls}" style="${posStyle}" data-ov-id="${o.id}" onmousedown="startMonitorOverlayDrag(event, ${o.id})">
           <div class="live-hook-top">${esc(o.text)}</div>
           ${o.subtext ? `<div class="live-hook-card">${esc(o.subtext)}</div>` : ""}
         </div>`;
       }
       if (o.kind === "text") {
-        return `<div class="live-textbox ${animCls}">${esc(o.text)}</div>`;
+        return `<div class="live-textbox live-overlay-item ${animCls} ${selCls}" style="${posStyle}" data-ov-id="${o.id}" onmousedown="startMonitorOverlayDrag(event, ${o.id})">${esc(o.text)}</div>`;
       }
-      return `<div class="live-pill c-${esc(o.color)} ${animCls}"><span class="pdot"></span><span>${esc(o.text)}</span></div>`;
+      return `<div class="live-pill live-overlay-item c-${esc(o.color)} ${animCls} ${selCls}" style="${posStyle}" data-ov-id="${o.id}" onmousedown="startMonitorOverlayDrag(event, ${o.id})"><span class="pdot"></span><span>${esc(o.text)}</span></div>`;
     })
     .join("");
+}
+
+function startMonitorOverlayDrag(e, ovId) {
+  e.preventDefault();
+  e.stopPropagation();
+  const ov = appState.overlays.find((o) => o.id === ovId);
+  if (!ov) return;
+  appState.selectedType = "overlay";
+  appState.selectedId = ovId;
+  renderOverlaysList();
+  renderTimeline();
+  syncInspector();
+
+  const stage = document.getElementById("stage-frame");
+  const rect = stage.getBoundingClientRect();
+  const startX = e.clientX;
+  const startY = e.clientY;
+  const origX = ov.x_pct ?? 50;
+  const origY = ov.y_pct ?? (ov.kind === "hook" ? 8 : ov.kind === "text" ? 78 : 9);
+  let moved = false;
+
+  const onMove = (ev) => {
+    if (!moved) {
+      pushUndo();
+      moved = true;
+    }
+    const dxPct = ((ev.clientX - startX) / Math.max(1, rect.width)) * 100;
+    const dyPct = ((ev.clientY - startY) / Math.max(1, rect.height)) * 100;
+    ov.x_pct = Number(Math.max(10, Math.min(90, origX + dxPct)).toFixed(1));
+    ov.y_pct = Number(Math.max(2, Math.min(90, origY + dyPct)).toFixed(1));
+    const el = stage.querySelector(`[data-ov-id="${ovId}"]`);
+    if (el) {
+      el.style.left = `${ov.x_pct}%`;
+      el.style.top = `${ov.y_pct}%`;
+    }
+  };
+
+  const onUp = () => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+  };
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
 }
 
 function syncMonitorToPlayhead(autoPlay = false) {
@@ -676,7 +855,8 @@ function updatePlayheadUI() {
 function seekTimeline(t) {
   appState.playhead = Math.max(0, Math.min(totalTimelineDur(), t));
   updatePlayheadUI();
-  syncMonitorToPlayhead(false);
+  syncMonitorToPlayhead(appState.isPlaying);
+  syncAudioTracks(appState.isPlaying);
 }
 
 function stepTimeline(d) {
@@ -689,6 +869,7 @@ function togglePlay() {
   if (appState.isPlaying) {
     appState.isPlaying = false;
     videoEl.pause();
+    stopAllTrackAudios();
     cancelAnimationFrame(rafId);
     document.getElementById("btn-play").textContent = "▶";
   } else {
@@ -696,6 +877,7 @@ function togglePlay() {
     appState.isPlaying = true;
     document.getElementById("btn-play").textContent = "⏸";
     syncMonitorToPlayhead(true);
+    syncAudioTracks(true);
     tickPlayback();
   }
 }
@@ -709,6 +891,7 @@ function tickPlayback() {
     const localElapsed = (videoEl.currentTime - hit.clip.start) / (hit.clip.speed || 1);
     appState.playhead = Math.max(hit.clipStart, hit.clipStart + localElapsed);
     applyVideoTransform(getInterpolatedTransform(hit.clip, localElapsed));
+    syncAudioTracks(true);
     if (videoEl.currentTime >= hit.clip.end - 0.04) {
       const nextTime = hit.clipStart + hit.clipDur + 0.01;
       if (nextTime >= totalTimelineDur()) {
@@ -718,6 +901,7 @@ function tickPlayback() {
       }
       appState.playhead = nextTime;
       syncMonitorToPlayhead(true);
+      syncAudioTracks(true);
     }
     updatePlayheadUI();
   }
@@ -729,7 +913,7 @@ async function fetchWaveform(folder, name) {
   const key = `${folder}::${name}`;
   if (appState.waveforms[key]) return;
   try {
-    const res = await fetch(`/api/waveform/${folder}/${encodeURIComponent(name)}?samples=120`);
+    const res = await fetch(`/api/waveform/${folder}/${encodeMediaPath(name)}?samples=120`);
     if (res.ok) {
       appState.waveforms[key] = (await res.json()).peaks || [];
       renderTimeline();
@@ -756,7 +940,7 @@ function renderTimeline() {
     ruler.appendChild(tick);
   }
 
-  // Faixa T1 (Pílulas / Hooks / Textos)
+  // Faixa T1 (Pílulas / Hooks / Textos — arrastáveis no tempo e com trim nas bordas)
   const tLane = document.getElementById("lane-text");
   tLane.innerHTML = "";
   appState.overlays.forEach((ov) => {
@@ -765,27 +949,30 @@ function renderTimeline() {
     el.className = `text-block ${isSel ? "selected" : ""}`;
     el.style.left = `${ov.t_start * px}px`;
     el.style.width = `${Math.max(36, (ov.t_end - ov.t_start) * px)}px`;
-    el.textContent = `${ov.kind === "hook" ? "★ " : ""}${ov.text}`;
+    el.innerHTML = `<div class="ov-trim ov-trim-l" data-oedge="left"></div><span>${ov.kind === "hook" ? "★ " : ""}${esc(ov.text)}</span><div class="ov-trim ov-trim-r" data-oedge="right"></div>`;
     el.addEventListener("mousedown", (e) => {
       e.stopPropagation();
       selectOverlay(ov.id);
+      const edge = e.target.dataset ? e.target.dataset.oedge : null;
+      startOverlayTimeDrag(e, ov, edge || "move", px);
     });
     tLane.appendChild(el);
   });
 
-  // Faixa V1 (Vídeo + Filmstrip + Losangos de Keyframe ◆)
+  // Faixa V1 (Vídeo + Filmstrip + Keyframes ◆ + Arrastar para reordenar)
   const vLane = document.getElementById("lane-video");
   vLane.innerHTML = "";
   let cursor = 0;
   appState.clips.forEach((clip, idx) => {
     const dur = clipOutDur(clip);
     const left = cursor * px;
-    const width = Math.max(28, dur * px);
+    const width = Math.max(34, dur * px);
     const stripUrl = `/api/filmstrip/${clip.folder}/${encodeURIComponent(clip.video)}`;
 
     const el = document.createElement("div");
     const isSel = appState.selectedType === "clip" && appState.selectedId === clip.id;
     el.className = `clip-block ${isSel ? "selected" : ""}`;
+    el.draggable = true;
     el.style.left = `${left}px`;
     el.style.width = `${width}px`;
     el.style.backgroundImage = `url("${stripUrl}")`;
@@ -806,23 +993,64 @@ function renderTimeline() {
       syncInspector();
       const edge = e.target.dataset ? e.target.dataset.edge : null;
       if (edge) {
+        e.preventDefault();
         e.stopPropagation();
         startTrim(e, clip, edge, px);
       } else {
         renderTimeline();
       }
     });
+    el.addEventListener("dragstart", (e) => {
+      draggedClipId = clip.id;
+      el.classList.add("dragging-clip");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", String(clip.id));
+    });
+    el.addEventListener("dragend", () => {
+      draggedClipId = null;
+      el.classList.remove("dragging-clip");
+      document.querySelectorAll(".clip-block.drop-target").forEach((x) => x.classList.remove("drop-target"));
+    });
+    el.addEventListener("dragover", (e) => {
+      if (draggedClipId !== null && draggedClipId !== clip.id) {
+        e.preventDefault();
+        el.classList.add("drop-target");
+      }
+    });
+    el.addEventListener("dragleave", () => el.classList.remove("drop-target"));
+    el.addEventListener("drop", (e) => {
+      if (draggedClipId !== null && draggedClipId !== clip.id) {
+        e.preventDefault();
+        e.stopPropagation();
+        el.classList.remove("drop-target");
+        const fromIdx = appState.clips.findIndex((c) => c.id === draggedClipId);
+        const toIdx = appState.clips.findIndex((c) => c.id === clip.id);
+        if (fromIdx !== -1 && toIdx !== -1) {
+          pushUndo();
+          const [moved] = appState.clips.splice(fromIdx, 1);
+          appState.clips.splice(toIdx, 0, moved);
+          renderTimeline();
+          syncMonitorToPlayhead(false);
+          toast("Ordem dos clipes atualizada!");
+        }
+      }
+    });
     vLane.appendChild(el);
     cursor += dur;
   });
 
-  // Faixa A1 (Áudios / Narrações)
+  // Faixa A1 (Áudios / Narrações — arrastável horizontalmente)
   const aLane = document.getElementById("lane-audio");
   aLane.innerHTML = "";
   if (appState.audios.length) {
     appState.audios.forEach((a) => {
       const w = Math.max(30, (a.duration || 4) * px);
-      aLane.appendChild(buildWaveBlock(a.t_start * px, w, `🎙 ${a.label}`, appState.waveforms[`${a.folder}::${a.file}`]));
+      const blk = buildWaveBlock(a.t_start * px, w, `🎙 ${a.label}`, appState.waveforms[`${a.folder}::${a.file}`]);
+      blk.addEventListener("mousedown", (e) => {
+        e.stopPropagation();
+        startAudioTimeDrag(e, a, px);
+      });
+      aLane.appendChild(blk);
     });
   } else {
     let ac = 0;
@@ -834,6 +1062,52 @@ function renderTimeline() {
   }
 
   updatePlayheadUI();
+}
+
+function startOverlayTimeDrag(downEvt, ov, mode, px) {
+  const startX = downEvt.clientX;
+  const oS = ov.t_start, oE = ov.t_end;
+  let pushed = false;
+  const onMove = (ev) => {
+    if (!pushed) { pushUndo(); pushed = true; }
+    const dt = (ev.clientX - startX) / px;
+    if (mode === "move") {
+      const dur = oE - oS;
+      ov.t_start = Number(Math.max(0, oS + dt).toFixed(2));
+      ov.t_end = Number((ov.t_start + dur).toFixed(2));
+    } else if (mode === "left") {
+      ov.t_start = Number(Math.max(0, Math.min(oE - 0.3, oS + dt)).toFixed(2));
+    } else if (mode === "right") {
+      ov.t_end = Number(Math.max(oS + 0.3, oE + dt).toFixed(2));
+    }
+    renderTimeline();
+    syncInspector();
+    updateMonitorOverlays();
+  };
+  const onUp = () => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+  };
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+}
+
+function startAudioTimeDrag(downEvt, aud, px) {
+  const startX = downEvt.clientX;
+  const orig = aud.t_start || 0;
+  let pushed = false;
+  const onMove = (ev) => {
+    if (!pushed) { pushUndo(); pushed = true; }
+    aud.t_start = Number(Math.max(0, orig + (ev.clientX - startX) / px).toFixed(2));
+    renderTimeline();
+  };
+  const onUp = () => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    syncAudioTracks(appState.isPlaying);
+  };
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
 }
 
 function buildWaveBlock(leftPx, widthPx, label, peaks) {
@@ -863,7 +1137,9 @@ function buildWaveBlock(leftPx, widthPx, label, peaks) {
 function startTrim(downEvt, clip, edge, px) {
   const startX = downEvt.clientX;
   const oS = clip.start, oE = clip.end;
+  let pushed = false;
   const onMove = (ev) => {
+    if (!pushed) { pushUndo(); pushed = true; }
     const dt = ((ev.clientX - startX) / px) * (clip.speed || 1);
     if (edge === "left") clip.start = Math.max(0, Math.min(clip.end - 0.2, Number((oS + dt).toFixed(2))));
     else clip.end = Math.min(clip.duration, Math.max(clip.start + 0.2, Number((oE + dt).toFixed(2))));
@@ -954,6 +1230,7 @@ function splitAtPlayhead() {
   if (!hit) return toast("Posicione a agulha sobre um clipe.");
   const { clip, sourceTime } = hit;
   if (sourceTime <= clip.start + 0.15 || sourceTime >= clip.end - 0.15) return toast("Mova a agulha para o meio do clipe.");
+  pushUndo();
   const idx = appState.clips.findIndex((c) => c.id === clip.id);
   const left = { ...clip, id: nextId++, end: Number(sourceTime.toFixed(2)), keyframes: [] };
   const right = { ...clip, id: nextId++, start: Number(sourceTime.toFixed(2)), keyframes: [] };
@@ -968,6 +1245,7 @@ function duplicateSelected() {
   if (appState.selectedType !== "clip") return;
   const idx = appState.clips.findIndex((c) => c.id === appState.selectedId);
   if (idx === -1) return;
+  pushUndo();
   const copy = { ...appState.clips[idx], id: nextId++, keyframes: [...(appState.clips[idx].keyframes || [])] };
   appState.clips.splice(idx + 1, 0, copy);
   appState.selectedId = copy.id;
@@ -980,6 +1258,7 @@ function moveSelected(dir) {
   const idx = appState.clips.findIndex((c) => c.id === appState.selectedId);
   const t = idx + dir;
   if (idx === -1 || t < 0 || t >= appState.clips.length) return;
+  pushUndo();
   const [item] = appState.clips.splice(idx, 1);
   appState.clips.splice(t, 0, item);
   renderTimeline();
@@ -989,6 +1268,7 @@ function deleteSelected() {
   if (appState.selectedType === "overlay") return deleteSelectedOverlay();
   const idx = appState.clips.findIndex((c) => c.id === appState.selectedId);
   if (idx === -1) return;
+  pushUndo();
   appState.clips.splice(idx, 1);
   appState.selectedId = appState.clips[Math.max(0, idx - 1)]?.id || null;
   appState.selectedType = appState.selectedId ? "clip" : null;
@@ -1154,6 +1434,17 @@ async function refreshOverview() {
 
   window.addEventListener("keydown", (e) => {
     if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      if (e.shiftKey) redoAction();
+      else undoAction();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+      e.preventDefault();
+      redoAction();
+      return;
+    }
     if (e.code === "Space") { e.preventDefault(); togglePlay(); }
     else if (e.key === "s" || e.key === "S") { e.preventDefault(); splitAtPlayhead(); }
     else if (e.key === "k" || e.key === "K") { e.preventDefault(); addKeyframeAtPlayhead(); }
