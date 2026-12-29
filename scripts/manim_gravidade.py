@@ -84,7 +84,7 @@ class Cena3Superposicao(Scene):
 
         # Linha tracejada conectando os dois estados em superposicao
         link = DashedLine(pos_a, pos_b, color=WHITE, stroke_opacity=0.45, dash_length=0.16)
-        super_lbl = Text("Superposição |A⟩ + |B⟩", font="Arial", weight="BOLD", font_size=24, color=WHITE).move_to(LEFT * 1.8 + UP * 3.15)
+        super_lbl = Text("Superposição: Estado A + B", font="Arial", weight="BOLD", font_size=24, color=WHITE).move_to(LEFT * 1.4 + UP * 3.35)
 
         # Duas setas de atracao puxando o objeto (forca maior de A, forca menor de B)
         arr_a = Arrow(
@@ -95,7 +95,7 @@ class Cena3Superposicao(Scene):
             max_tip_length_to_length_ratio=0.18,
             buff=0,
         )
-        fa_lbl = Text("F₁ maior", font="Arial", weight="BOLD", font_size=24, color=CYAN).next_to(arr_a, UP, buff=0.12)
+        fa_lbl = Text("F1 maior", font="Arial", weight="BOLD", font_size=24, color=CYAN).next_to(arr_a, UP, buff=0.12)
 
         arr_b = Arrow(
             start=obj_pos + LEFT * 0.62 + DOWN * 0.22,
@@ -105,7 +105,7 @@ class Cena3Superposicao(Scene):
             max_tip_length_to_length_ratio=0.22,
             buff=0,
         )
-        fb_lbl = Text("F₂ menor", font="Arial", weight="BOLD", font_size=22, color=GREEN).next_to(arr_b, DOWN, buff=0.16)
+        fb_lbl = Text("F2 menor", font="Arial", weight="BOLD", font_size=22, color=GREEN).next_to(arr_b, DOWN, buff=0.16)
 
         # Timeline de animacao (~9.76s)
         self.play(FadeIn(obj_group, scale=0.85), run_time=1.0)
