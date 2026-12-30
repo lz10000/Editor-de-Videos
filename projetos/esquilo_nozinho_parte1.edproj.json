@@ -5,113 +5,61 @@
     "formato": "vertical",
     "width": 1080,
     "height": 1920,
-    "fps": 30,
+    "fps": 24,
     "progress_bar": false,
-    "fade": true
+    "fade": false
   },
   "tracks": {
     "video": [
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte1/p1_c1.mp4",
-        "duration": 21.23,
+        "duration": 23.754,
         "start": 0.0,
-        "end": 21.23,
+        "end": 23.754,
         "speed": 1.0,
         "volume": 0.0,
-        "keyframes": [
-          {
-            "t": 0.0,
-            "scale": 1.0,
-            "x": 0,
-            "y": 0
-          },
-          {
-            "t": 21.23,
-            "scale": 1.12,
-            "x": 0,
-            "y": -3
-          }
-        ]
+        "keyframes": []
       },
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte1/p1_c2.mp4",
-        "duration": 16.55,
+        "duration": 18.546,
         "start": 0.0,
-        "end": 16.55,
+        "end": 18.546,
         "speed": 1.0,
         "volume": 0.0,
-        "keyframes": [
-          {
-            "t": 0.0,
-            "scale": 1.1,
-            "x": -3,
-            "y": 0
-          },
-          {
-            "t": 16.55,
-            "scale": 1.02,
-            "x": 3,
-            "y": 0
-          }
-        ]
+        "keyframes": []
       },
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte1/p1_c3.mp4",
-        "duration": 15.134,
+        "duration": 16.866,
         "start": 0.0,
-        "end": 15.134,
+        "end": 16.866,
         "speed": 1.0,
         "volume": 0.0,
-        "keyframes": [
-          {
-            "t": 0.0,
-            "scale": 1.0,
-            "x": 2,
-            "y": 2
-          },
-          {
-            "t": 15.134,
-            "scale": 1.12,
-            "x": -2,
-            "y": -2
-          }
-        ]
+        "keyframes": []
       },
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte1/p1_c4.mp4",
-        "duration": 18.134,
+        "duration": 20.25,
         "start": 0.0,
-        "end": 18.134,
+        "end": 20.25,
         "speed": 1.0,
         "volume": 0.0,
-        "keyframes": [
-          {
-            "t": 0.0,
-            "scale": 1.1,
-            "x": 0,
-            "y": -2
-          },
-          {
-            "t": 18.134,
-            "scale": 1.02,
-            "x": 0,
-            "y": 2
-          }
-        ]
+        "keyframes": []
       }
     ],
     "overlays": [],
     "audio": [
       {
-        "label": "Narração Infantil (A História do Esquilo Nozinho — Parte 1)",
+        "label": "Narracao PT-BR Calma (A História do Esquilo Nozinho — Parte 1)",
         "folder": "projetos",
         "file": "assets/esquilo_nozinho_parte1_narracao.mp3",
         "t_start": 0.0,
-        "duration": 71.048,
+        "duration": 79.416,
         "volume": 1.0
       }
     ],

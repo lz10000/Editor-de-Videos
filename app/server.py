@@ -22,12 +22,14 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
+from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
 APP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = APP_DIR / "static"
 SCRIPT_PATH = BASE_DIR / "scripts" / "produzir_video.py"
@@ -367,6 +369,13 @@ def get_tools_status() -> list[dict[str, Any]]:
             "role": "Geração de voz neural PT-BR + word-sync",
             "ready": True,
             "repo": (BASE_DIR / "edge-tts").exists(),
+        },
+        {
+            "id": "elevenlabs",
+            "name": "ElevenLabs TTS",
+            "role": "Vozes ultra-realistas (eleven_v4) via ELEVENLABS_API_KEY (.env)",
+            "ready": bool(os.environ.get("ELEVENLABS_API_KEY")),
+            "repo": True,
         },
         {
             "id": "whisper",
