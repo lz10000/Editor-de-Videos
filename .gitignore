@@ -1,11 +1,22 @@
-# Ambiente Python e temporarios
+# Ambiente Python, Node e temporarios
 .venv/
+.venv-3d/
+.venv-liveportrait/
+.venv-sadtalker/
+.venv-ditto/
+.venv-avatar/
 venv/
+node_modules/
 __pycache__/
 *.py[cod]
 .tmp/
 temp/
 *.log
+*.blend1
+*.blend2
+renders_teste/
+checkpoints/
+pretrained_weights/
 
 # Repositorios externos clonados localmente (evita conflito de .git aninhado)
 FFmpeg/
@@ -13,6 +24,13 @@ edge-tts/
 hyperframes/
 manim/
 whisper/
+YoutubeExplode/
+mcp-for-blender/
+cadquery/
+LivePortrait/
+SadTalker/
+ditto-talkinghead/
+GaussianTalker/
 
 # Midias pesadas (mantem apenas .gitkeep, projetos .edproj.json e arquivos de texto/briefing)
 projetos/assets/*

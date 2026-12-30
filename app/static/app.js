@@ -399,14 +399,18 @@ function renderToolsStatus() {
   const el = document.getElementById("tools-status-list");
   el.innerHTML = (appState.tools || [])
     .map(
-      (t) => `
+      (t) => {
+        const badgeCls = t.opt_in ? "tag-queued" : t.ready ? "tag-done" : "tag-queued";
+        const badgeTxt = t.opt_in ? (t.repo ? "Opt-in" : "Opt-in (ausente)") : t.ready ? "Ativo" : "Repo local";
+        return `
       <div class="tool-card">
         <div class="tool-head">
           <span>${esc(t.name)}</span>
-          <span class="tag ${t.ready ? "tag-done" : "tag-queued"}">${t.ready ? "Ativo" : "Repo local"}</span>
+          <span class="tag ${badgeCls}">${badgeTxt}</span>
         </div>
         <div class="tool-role">${esc(t.role)}</div>
-      </div>`
+      </div>`;
+      }
     )
     .join("");
 }
