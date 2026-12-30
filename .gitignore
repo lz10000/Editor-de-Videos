@@ -31,6 +31,7 @@ LivePortrait/
 SadTalker/
 ditto-talkinghead/
 GaussianTalker/
+rembg/
 
 # Midias pesadas (mantem apenas .gitkeep, projetos .edproj.json e arquivos de texto/briefing)
 projetos/assets/*

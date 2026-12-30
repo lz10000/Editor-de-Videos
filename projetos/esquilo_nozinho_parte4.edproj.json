@@ -14,9 +14,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte4/p4_c1.mp4",
-        "duration": 18.234,
+        "duration": 20.118,
         "start": 0.0,
-        "end": 18.234,
+        "end": 20.118,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -24,9 +24,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte4/p4_c2.mp4",
-        "duration": 15.978,
+        "duration": 18.502,
         "start": 0.0,
-        "end": 15.978,
+        "end": 18.502,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -34,9 +34,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte4/p4_c3.mp4",
-        "duration": 19.674,
+        "duration": 21.698,
         "start": 0.0,
-        "end": 19.674,
+        "end": 21.698,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -44,9 +44,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte4/p4_c4.mp4",
-        "duration": 18.474,
+        "duration": 23.31,
         "start": 0.0,
-        "end": 18.474,
+        "end": 23.31,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -55,11 +55,11 @@
     "overlays": [],
     "audio": [
       {
-        "label": "Narracao PT-BR Calma (A História do Esquilo Nozinho — Parte 4 (Final))",
+        "label": "Voz Natural PT-BR (A História do Esquilo Nozinho — Parte 4 (Final))",
         "folder": "projetos",
         "file": "assets/esquilo_nozinho_parte4_narracao.mp3",
         "t_start": 0.0,
-        "duration": 72.36,
+        "duration": 83.628,
         "volume": 1.0
       }
     ],

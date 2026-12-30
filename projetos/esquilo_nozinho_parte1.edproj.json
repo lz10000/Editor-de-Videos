@@ -14,9 +14,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte1/p1_c1.mp4",
-        "duration": 23.754,
+        "duration": 26.466,
         "start": 0.0,
-        "end": 23.754,
+        "end": 26.466,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -24,9 +24,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte1/p1_c2.mp4",
-        "duration": 18.546,
+        "duration": 20.458,
         "start": 0.0,
-        "end": 18.546,
+        "end": 20.458,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -34,9 +34,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte1/p1_c3.mp4",
-        "duration": 16.866,
+        "duration": 17.846,
         "start": 0.0,
-        "end": 16.866,
+        "end": 17.846,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -44,9 +44,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte1/p1_c4.mp4",
-        "duration": 20.25,
+        "duration": 25.742,
         "start": 0.0,
-        "end": 20.25,
+        "end": 25.742,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -55,11 +55,11 @@
     "overlays": [],
     "audio": [
       {
-        "label": "Narracao PT-BR Calma (A História do Esquilo Nozinho — Parte 1)",
+        "label": "Voz Natural PT-BR (A História do Esquilo Nozinho — Parte 1)",
         "folder": "projetos",
         "file": "assets/esquilo_nozinho_parte1_narracao.mp3",
         "t_start": 0.0,
-        "duration": 79.416,
+        "duration": 90.512,
         "volume": 1.0
       }
     ],

@@ -378,6 +378,13 @@ def get_tools_status() -> list[dict[str, Any]]:
             "repo": True,
         },
         {
+            "id": "rembg",
+            "name": "rembg (Recorte IA)",
+            "role": "Isolamento de personagens para recorte de papel / stop-motion",
+            "ready": (BASE_DIR / "rembg").exists(),
+            "repo": (BASE_DIR / "rembg").exists(),
+        },
+        {
             "id": "whisper",
             "name": "Whisper",
             "role": "Transcrição e legendas automáticas (.srt/.ass)",

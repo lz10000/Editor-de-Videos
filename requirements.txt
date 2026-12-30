@@ -7,3 +7,5 @@ pillow>=10.0.0
 pypdfium2>=4.0.0
 elevenlabs>=2.0.0
 python-dotenv>=1.0.0
+rembg[cpu]>=2.0.50
+opencv-python-headless>=4.10.0
