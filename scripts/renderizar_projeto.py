@@ -43,9 +43,14 @@ CORES_PILULA = {
 }
 
 
+_PATH_REFRESHED = False
+
+
 def refresh_path() -> None:
-    if sys.platform != "win32":
+    global _PATH_REFRESHED
+    if _PATH_REFRESHED or sys.platform != "win32":
         return
+    _PATH_REFRESHED = True
     extras: list[str] = []
     try:
         import winreg
