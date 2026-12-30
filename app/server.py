@@ -343,6 +343,13 @@ def list_projects_summary() -> list[dict[str, Any]]:
     return items
 
 
+def _has_blender(env_path: str) -> bool:
+    if shutil.which("blender", path=env_path):
+        return True
+    bf = Path("C:/Program Files/Blender Foundation")
+    return bf.exists() and any(bf.glob("Blender*/blender.exe"))
+
+
 def get_tools_status() -> list[dict[str, Any]]:
     env_path = build_subprocess_env().get("PATH", "")
     return [
@@ -363,7 +370,7 @@ def get_tools_status() -> list[dict[str, Any]]:
         {
             "id": "whisper",
             "name": "Whisper",
-            "role": "Transcrição e legendas automáticas (.srt)",
+            "role": "Transcrição e legendas automáticas (.srt/.ass)",
             "ready": True,
             "repo": (BASE_DIR / "whisper").exists(),
         },
@@ -378,8 +385,68 @@ def get_tools_status() -> list[dict[str, Any]]:
             "id": "manim",
             "name": "Manim",
             "role": "Animações explicativas, gráficos e diagramas",
-            "ready": shutil.which("manimgl", path=env_path) is not None or shutil.which("manim", path=env_path) is not None,
+            "ready": shutil.which("manim", path=env_path) is not None or (BASE_DIR / ".venv" / "Scripts" / "manim.exe").exists(),
             "repo": (BASE_DIR / "manim").exists(),
+        },
+        {
+            "id": "youtube",
+            "name": "YoutubeExplode / YT",
+            "role": "Baixar vídeos e áudios do YouTube para Brutos ou Referência",
+            "ready": (BASE_DIR / ".venv" / "Scripts" / "yt-dlp.exe").exists() or shutil.which("dotnet", path=env_path) is not None,
+            "repo": (BASE_DIR / "YoutubeExplode").exists(),
+        },
+        {
+            "id": "mcp-for-blender",
+            "name": "mcp-for-blender (3D)",
+            "role": "Renderização e cenas 3D via Blender CLI headless",
+            "ready": _has_blender(env_path) and (BASE_DIR / "mcp-for-blender").exists(),
+            "repo": (BASE_DIR / "mcp-for-blender").exists(),
+        },
+        {
+            "id": "cadquery",
+            "name": "CadQuery (3D CAD)",
+            "role": "Modelagem paramétrica STEP/STL em ambiente isolado (.venv-3d)",
+            "ready": (BASE_DIR / ".venv-3d" / "Scripts" / "python.exe").exists() and (BASE_DIR / "cadquery").exists(),
+            "repo": (BASE_DIR / "cadquery").exists(),
+        },
+        {
+            "id": "threejs",
+            "name": "Three.js (3D Web)",
+            "role": "Cenas 3D WebGL dentro de composições HyperFrames",
+            "ready": (BASE_DIR / "node_modules" / "three" / "package.json").exists(),
+            "repo": (BASE_DIR / "node_modules" / "three" / "package.json").exists(),
+        },
+        {
+            "id": "liveportrait",
+            "name": "LivePortrait [Opt-in]",
+            "role": "Animação facial / foto falando (sob demanda; requer GPU >= 6GB VRAM)",
+            "ready": False,
+            "opt_in": True,
+            "repo": (BASE_DIR / "LivePortrait").exists(),
+        },
+        {
+            "id": "sadtalker",
+            "name": "SadTalker [Opt-in]",
+            "role": "Avatar falante 2D a partir de foto + áudio (sob demanda)",
+            "ready": False,
+            "opt_in": True,
+            "repo": (BASE_DIR / "SadTalker").exists(),
+        },
+        {
+            "id": "ditto-talkinghead",
+            "name": "Ditto TalkingHead [Opt-in]",
+            "role": "Talking-head em tempo real (sob demanda; requer GPU >= 8GB VRAM)",
+            "ready": False,
+            "opt_in": True,
+            "repo": (BASE_DIR / "ditto-talkinghead").exists(),
+        },
+        {
+            "id": "gaussiantalker",
+            "name": "GaussianTalker [Opt-in]",
+            "role": "Avatar 3D Gaussian Splatting (sob demanda; requer GPU >= 12GB VRAM)",
+            "ready": False,
+            "opt_in": True,
+            "repo": (BASE_DIR / "GaussianTalker").exists(),
         },
     ]
 
