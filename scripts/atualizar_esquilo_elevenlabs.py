@@ -335,7 +335,12 @@ def main() -> None:
                 labels.append(f"[a{idx}]")
                 cursor += s_dur
 
-            fc.append(f"{''.join(labels)}concat=n={len(info['cenas'])}:v=0:a=1[afinal]")
+            fc.append(
+                f"{''.join(labels)}concat=n={len(info['cenas'])}:v=0:a=1,"
+                f"asetrate=44100*0.955,aresample=44100,atempo=1.0471,"
+                f"equalizer=f=3000:t=q:w=1.6:g=-3.5,highshelf=f=4500:g=-4.0,"
+                f"loudnorm=I=-21:TP=-2.0:LRA=9[afinal]"
+            )
             cmd = [ffmpeg, "-y", *inputs, "-filter_complex", ";".join(fc), "-map", "[afinal]", "-c:a", "libmp3lame", "-b:a", "192k", str(out_mp3)]
             subprocess.run(cmd, check=True, capture_output=True)
 

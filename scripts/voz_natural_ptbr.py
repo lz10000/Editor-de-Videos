@@ -31,12 +31,14 @@ PERFIS = {
         "pause_period": 0.42,
         "pause_ellipsis": 0.56,
         "eq_chain": (
+            "asetrate=44100*0.955,aresample=44100,atempo=1.0471,"
             "highpass=f=65,"
-            "equalizer=f=215:t=q:w=1.2:g=2.2,"
-            "equalizer=f=3200:t=q:w=1.8:g=-2.0,"
-            "equalizer=f=6200:t=q:w=2.0:g=-2.4,"
-            "acompressor=threshold=-20dB:ratio=2.1:attack=16:release=140:makeup=1.5,"
-            "aecho=0.88:0.92:18|32:0.05|0.025"
+            "equalizer=f=215:t=q:w=1.2:g=2.5,"
+            "equalizer=f=3000:t=q:w=1.6:g=-3.5,"
+            "highshelf=f=4500:g=-4.0,"
+            "acompressor=threshold=-22dB:ratio=2.0:attack=16:release=140:makeup=1.0,"
+            "aecho=0.88:0.92:18|32:0.04|0.02,"
+            "loudnorm=I=-21:TP=-2.0:LRA=9"
         ),
     },
     "explicativo": {

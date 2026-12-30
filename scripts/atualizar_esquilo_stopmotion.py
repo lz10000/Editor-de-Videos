@@ -49,7 +49,7 @@ RENDER_PROJ_SCRIPT = BASE_DIR / "scripts" / "renderizar_projeto.py"
 FPS = 24
 STEP_FPS = 6  # Cadencia classica de stop-motion infantil com recorte de papel!
 W, H = 1080, 1920
-WW, WH = 720, 1280  # Resolucao de trabalho nitida e super rapida (sem mesh-warp pesado!)
+WW, WH = 540, 960  # Resolucao de trabalho otimizada (~2x mais rapido) com upscale Lanczos 1080x1920
 
 PARTES = {
     "esquilo_nozinho_parte1": {
@@ -90,86 +90,86 @@ PARTES = {
     },
 }
 
-# Configuracao de recortes de papel (cutouts), olhos da coruja, lanterna, fumaca e folhas por cena
+# Configuracao de recortes de papel (cutouts) com caixas FOLGADAS para preservar 100% bracos/pernas/cauda
 SCENE_CFG: dict[str, dict[str, Any]] = {
     "p1_c1": {
-        "cutouts": [{"box": (0.14, 0.16, 0.65, 0.48), "style": "gentle_play"}],
-        "leaves": 16,
+        "cutouts": [{"box": (0.11, 0.14, 0.68, 0.50), "style": "gentle_play"}],
+        "leaves": 26,
     },
     "p1_c2": {
-        "cutouts": [{"box": (0.12, 0.54, 0.66, 0.93), "style": "raft_bob"}],
-        "leaves": 16,
+        "cutouts": [{"box": (0.09, 0.52, 0.69, 0.96), "style": "raft_bob"}],
+        "leaves": 26,
     },
     "p1_c3": {
         "owl_eyes": [(0.415, 0.457, 0.025, 0.015), (0.482, 0.460, 0.022, 0.015)],
         "cutouts": [
-            {"box": (0.34, 0.64, 0.62, 0.82), "style": "bow_play"},
-            {"box": (0.70, 0.61, 0.99, 0.81), "style": "bow_play_alt"},
+            {"box": (0.31, 0.62, 0.64, 0.84), "style": "bow_play"},
+            {"box": (0.68, 0.59, 1.00, 0.83), "style": "bow_play_alt"},
         ],
         "lantern": (0.295, 0.415),
-        "leaves": 15,
+        "leaves": 24,
     },
     "p1_c4": {
-        "cutouts": [{"box": (0.05, 0.52, 0.56, 0.80), "style": "happy_hop"}],
-        "leaves": 16,
+        "cutouts": [{"box": (0.03, 0.50, 0.59, 0.82), "style": "happy_hop"}],
+        "leaves": 26,
     },
     "p2_c1": {
         "owl_eyes": [(0.372, 0.397, 0.032, 0.020), (0.476, 0.408, 0.026, 0.019)],
-        "cutouts": [{"box": (0.42, 0.43, 0.96, 0.70), "style": "happy_hop"}],
+        "cutouts": [{"box": (0.40, 0.41, 0.98, 0.72), "style": "happy_hop"}],
         "lantern": (0.645, 0.325),
-        "leaves": 15,
+        "leaves": 24,
     },
     "p2_c2": {
-        "cutouts": [{"box": (0.45, 0.54, 0.97, 0.90), "style": "peek_play"}],
+        "cutouts": [{"box": (0.43, 0.52, 0.99, 0.92), "style": "peek_play"}],
         "smoke": (0.51, 0.13),
-        "leaves": 15,
+        "leaves": 24,
     },
     "p2_c3": {
-        "cutouts": [{"box": (0.10, 0.33, 0.64, 0.69), "style": "gentle_play"}],
-        "leaves": 16,
+        "cutouts": [{"box": (0.08, 0.31, 0.66, 0.71), "style": "gentle_play"}],
+        "leaves": 26,
     },
     "p2_c4": {
-        "cutouts": [{"box": (0.25, 0.58, 0.73, 0.84), "style": "happy_hop"}],
-        "leaves": 15,
+        "cutouts": [{"box": (0.22, 0.56, 0.76, 0.86), "style": "happy_hop"}],
+        "leaves": 24,
     },
     "p3_c1": {
         "owl_eyes": [(0.535, 0.379, 0.024, 0.018), (0.610, 0.376, 0.026, 0.019)],
-        "cutouts": [{"box": (0.35, 0.69, 0.74, 0.93), "style": "happy_hop"}],
-        "leaves": 16,
+        "cutouts": [{"box": (0.33, 0.67, 0.76, 0.95), "style": "happy_hop"}],
+        "leaves": 26,
     },
     "p3_c2": {
         "owl_eyes": [(0.298, 0.460, 0.024, 0.017), (0.367, 0.461, 0.020, 0.016)],
-        "cutouts": [{"box": (0.63, 0.68, 0.98, 0.89), "style": "happy_hop"}],
+        "cutouts": [{"box": (0.61, 0.66, 0.99, 0.91), "style": "happy_hop"}],
         "lantern": (0.508, 0.435),
-        "leaves": 15,
+        "leaves": 24,
     },
     "p3_c3": {
         "owl_eyes": [(0.745, 0.278, 0.020, 0.014), (0.799, 0.278, 0.020, 0.014)],
-        "cutouts": [{"box": (0.04, 0.40, 0.50, 0.71), "style": "gentle_play"}],
-        "leaves": 16,
+        "cutouts": [{"box": (0.02, 0.38, 0.53, 0.73), "style": "gentle_play"}],
+        "leaves": 26,
     },
     "p3_c4": {
         "owl_eyes": [(0.448, 0.376, 0.028, 0.019), (0.544, 0.379, 0.025, 0.018)],
-        "cutouts": [{"box": (0.59, 0.69, 0.95, 0.89), "style": "happy_hop"}],
-        "leaves": 16,
+        "cutouts": [{"box": (0.57, 0.67, 0.97, 0.91), "style": "happy_hop"}],
+        "leaves": 26,
     },
     "p4_c1": {
         "owl_eyes": [(0.309, 0.422, 0.023, 0.016), (0.378, 0.420, 0.021, 0.016)],
-        "cutouts": [{"box": (0.38, 0.43, 0.97, 0.82), "style": "happy_hop"}],
-        "leaves": 18,
+        "cutouts": [{"box": (0.36, 0.41, 0.99, 0.84), "style": "happy_hop"}],
+        "leaves": 28,
     },
     "p4_c2": {
-        "cutouts": [{"box": (0.45, 0.55, 0.88, 0.75), "style": "gentle_play"}],
-        "leaves": 14,
+        "cutouts": [{"box": (0.43, 0.53, 0.90, 0.77), "style": "gentle_play"}],
+        "leaves": 22,
     },
     "p4_c3": {
         "owl_eyes": [(0.128, 0.593, 0.028, 0.020)],
-        "cutouts": [{"box": (0.16, 0.27, 0.53, 0.39), "style": "happy_hop"}],
-        "leaves": 14,
+        "cutouts": [{"box": (0.14, 0.25, 0.55, 0.41), "style": "happy_hop"}],
+        "leaves": 22,
     },
     "p4_c4": {
-        "cutouts": [{"box": (0.20, 0.20, 0.75, 0.55), "style": "happy_hop"}],
-        "leaves": 18,
+        "cutouts": [{"box": (0.18, 0.18, 0.77, 0.57), "style": "happy_hop"}],
+        "leaves": 28,
     },
 }
 
@@ -248,16 +248,21 @@ def prepare_paper_cutouts_for_scene(cid: str, img_png: Path, session) -> dict[st
         cut_arr = np.asarray(cut_rgba, dtype=np.uint8)
         alpha = cut_arr[:, :, 3]
 
-        # Limpa mascara: threshold + morfologia + mantem maior componente conectado (o esquilo!)
-        bin_m = (alpha > 110).astype(np.uint8) * 255
-        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+        # Limpa mascara PRESERVANDO 100% bracos, pernas, patas e cauda (sem MORPH_OPEN destrutivo!)
+        bin_m = (alpha > 52).astype(np.uint8) * 255
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
         bin_m = cv2.morphologyEx(bin_m, cv2.MORPH_CLOSE, kernel, iterations=2)
-        bin_m = cv2.morphologyEx(bin_m, cv2.MORPH_OPEN, kernel, iterations=1)
 
+        # Mantem o corpo principal E qualquer membro conectado ou proximo (>= 0.8% da area principal)
         num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(bin_m, connectivity=8)
         if num_labels > 1:
-            largest_lbl = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
-            clean_m = np.where(labels == largest_lbl, 255, 0).astype(np.uint8)
+            areas = stats[1:, cv2.CC_STAT_AREA]
+            max_area = int(areas.max())
+            min_keep = max(40, int(max_area * 0.008))
+            clean_m = np.zeros_like(bin_m)
+            for lbl in range(1, num_labels):
+                if stats[lbl, cv2.CC_STAT_AREA] >= min_keep:
+                    clean_m[labels == lbl] = 255
         else:
             clean_m = bin_m
 
@@ -343,34 +348,38 @@ def prepare_paper_cutouts_for_scene(cid: str, img_png: Path, session) -> dict[st
 
 
 def make_leaf_sprites() -> list[Image.Image]:
+    """Folhas de outono vibrantes com contorno delicado de papel/tinta para destacar bem na tela."""
     palettes = [
-        ((216, 114, 42, 235), (146, 62, 20, 230)),
-        ((232, 168, 46, 235), (160, 102, 22, 230)),
-        ((186, 68, 38, 235), (118, 36, 18, 230)),
-        ((158, 146, 56, 230), (96, 88, 30, 225)),
-        ((224, 136, 54, 235), (148, 76, 24, 230)),
-        ((198, 92, 44, 230), (124, 48, 22, 225)),
+        ((242, 124, 34, 250), (118, 42, 12, 255)),
+        ((252, 186, 38, 250), (138, 80, 14, 255)),
+        ((214, 58, 34, 250), (104, 24, 14, 255)),
+        ((236, 148, 42, 250), (124, 58, 16, 255)),
+        ((186, 158, 46, 245), (86, 74, 18, 255)),
+        ((228, 86, 36, 250), (112, 34, 14, 255)),
     ]
     sprites = []
     for fill_c, vein_c in palettes:
-        sz = 96
+        sz = 112
         im = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
         d = ImageDraw.Draw(im)
         pts = [
-            (48, 8),
-            (62, 22), (72, 26), (64, 38), (76, 48), (62, 58), (68, 68),
-            (52, 76), (48, 88), (44, 76),
-            (28, 68), (34, 58), (20, 48), (32, 38), (24, 26), (34, 22),
+            (56, 10),
+            (72, 26), (84, 30), (74, 44), (88, 56), (72, 68), (80, 80),
+            (61, 88), (56, 102), (51, 88),
+            (32, 80), (40, 68), (24, 56), (38, 44), (28, 30), (40, 26),
         ]
+        # Sombra leve da folha
+        sh_pts = [(x + 3, y + 4) for (x, y) in pts]
+        d.polygon(sh_pts, fill=(40, 24, 12, 85))
+        # Folha vibrante com contorno escuro nitido
         d.polygon(pts, fill=fill_c, outline=vein_c)
-        d.line([(48, 14), (48, 88)], fill=vein_c, width=3)
-        d.line([(48, 32), (64, 26)], fill=vein_c, width=2)
-        d.line([(48, 32), (32, 26)], fill=vein_c, width=2)
-        d.line([(48, 50), (68, 46)], fill=vein_c, width=2)
-        d.line([(48, 50), (28, 46)], fill=vein_c, width=2)
-        d.line([(48, 66), (62, 64)], fill=vein_c, width=2)
-        d.line([(48, 66), (34, 64)], fill=vein_c, width=2)
-        im = im.filter(ImageFilter.GaussianBlur(0.5))
+        d.line([(56, 16), (56, 102)], fill=vein_c, width=3)
+        d.line([(56, 36), (74, 30)], fill=vein_c, width=2)
+        d.line([(56, 36), (38, 30)], fill=vein_c, width=2)
+        d.line([(56, 58), (78, 54)], fill=vein_c, width=2)
+        d.line([(56, 58), (34, 54)], fill=vein_c, width=2)
+        d.line([(56, 76), (72, 74)], fill=vein_c, width=2)
+        d.line([(56, 76), (40, 74)], fill=vein_c, width=2)
         sprites.append(im)
     return sprites
 
@@ -550,15 +559,15 @@ def render_stopmotion_scene(cid: str, dur: float, motion_idx: int) -> None:
     leaves = [
         {
             "sprite": rng.randrange(len(leaf_sprites)),
-            "x0": rng.uniform(-30, WW + 30),
+            "x0": rng.uniform(-25, WW + 25),
             "y0": rng.uniform(-WH, WH),
             "vy": rng.uniform(55.0, 115.0),
-            "sway_amp": rng.uniform(22.0, 56.0),
-            "sway_freq": rng.uniform(0.55, 1.25),
+            "sway_amp": rng.uniform(24.0, 58.0),
+            "sway_freq": rng.uniform(0.65, 1.35),
             "phase": rng.uniform(0, 2 * math.pi),
             "rot0": rng.uniform(0, 360),
-            "vrot": rng.uniform(-55.0, 55.0),
-            "scale": rng.uniform(0.32, 0.68),
+            "vrot": rng.uniform(-65.0, 65.0),
+            "scale": rng.uniform(0.42, 0.86),
         }
         for _ in range(n_leaves)
     ]
@@ -843,6 +852,14 @@ async def main_async() -> None:
             print(f"  [rembg] Isolando personagem + reconstruindo fundo em {cid}...", flush=True)
             prepare_paper_cutouts_for_scene(cid, IMG_DIR / f"{cid}.png", session)
 
+    # Carrega timings existentes se ja houver audio suavizado pronto (reaproveita narracao sem regerar)
+    existing_meta = {}
+    if TIMINGS_FILE.exists():
+        try:
+            existing_meta = json.loads(TIMINGS_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            existing_meta = {}
+
     pause = 0.45
     all_meta = {}
 
@@ -851,51 +868,57 @@ async def main_async() -> None:
         cenas_dir = ASSETS_DIR / f"cenas_{slug}"
         cenas_dir.mkdir(parents=True, exist_ok=True)
 
-        print(f"[Voz Natural PT-BR] Gerando narracao natural (skill voz-natural-ptbr) para {slug}...", flush=True)
-        with tempfile.TemporaryDirectory() as td:
-            tmp = Path(td)
-            scenes = []
-            cursor = 0.0
-            inputs = []
-            fc = []
-            labels = []
+        if out_mp3.exists() and slug in existing_meta and existing_meta[slug].get("scenes"):
+            scenes = existing_meta[slug]["scenes"]
+            total = round(probe_duration(out_mp3), 3)
+            print(f"[Audio] Reaproveitando narracao suavizada existente de {slug} ({total:.2f}s)!", flush=True)
+        else:
+            print(f"[Voz Natural PT-BR] Gerando narracao natural (skill voz-natural-ptbr) para {slug}...", flush=True)
+            with tempfile.TemporaryDirectory() as td:
+                tmp = Path(td)
+                scenes = []
+                cursor = 0.0
+                inputs = []
+                fc = []
+                labels = []
 
-            for idx, (cid, texto) in enumerate(info["cenas"]):
-                mp3 = tmp / f"{cid}.mp3"
-                dur = await gerar_narracao_natural_ptbr(texto, mp3, perfil="infantil_calma")
-                s_dur = round(dur + pause, 3)
-                scenes.append(
-                    {
-                        "id": cid,
-                        "texto": texto,
-                        "speech_dur": round(dur, 3),
-                        "scene_dur": s_dur,
-                        "t_start": round(cursor, 3),
-                        "t_end": round(cursor + s_dur, 3),
-                    }
-                )
-                inputs.extend(["-i", str(mp3)])
-                fc.append(
-                    f"[{idx}:a]apad=whole_dur={s_dur:.3f},atrim=duration={s_dur:.3f},"
-                    f"asetpts=PTS-STARTPTS,aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[a{idx}]"
-                )
-                labels.append(f"[a{idx}]")
-                cursor += s_dur
+                for idx, (cid, texto) in enumerate(info["cenas"]):
+                    mp3 = tmp / f"{cid}.mp3"
+                    dur = await gerar_narracao_natural_ptbr(texto, mp3, perfil="infantil_calma")
+                    s_dur = round(dur + pause, 3)
+                    scenes.append(
+                        {
+                            "id": cid,
+                            "texto": texto,
+                            "speech_dur": round(dur, 3),
+                            "scene_dur": s_dur,
+                            "t_start": round(cursor, 3),
+                            "t_end": round(cursor + s_dur, 3),
+                        }
+                    )
+                    inputs.extend(["-i", str(mp3)])
+                    fc.append(
+                        f"[{idx}:a]apad=whole_dur={s_dur:.3f},atrim=duration={s_dur:.3f},"
+                        f"asetpts=PTS-STARTPTS,aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[a{idx}]"
+                    )
+                    labels.append(f"[a{idx}]")
+                    cursor += s_dur
 
-            fc.append(f"{''.join(labels)}concat=n={len(info['cenas'])}:v=0:a=1[afinal]")
-            cmd = [ffmpeg, "-y", *inputs, "-filter_complex", ";".join(fc), "-map", "[afinal]", "-c:a", "libmp3lame", "-b:a", "192k", str(out_mp3)]
-            subprocess.run(cmd, check=True, capture_output=True)
+                fc.append(f"{''.join(labels)}concat=n={len(info['cenas'])}:v=0:a=1[afinal]")
+                cmd = [ffmpeg, "-y", *inputs, "-filter_complex", ";".join(fc), "-map", "[afinal]", "-c:a", "libmp3lame", "-b:a", "192k", str(out_mp3)]
+                subprocess.run(cmd, check=True, capture_output=True)
 
-        total = round(probe_duration(out_mp3), 3)
+            total = round(probe_duration(out_mp3), 3)
+            print(f"[Voz Natural PT-BR] {slug}: {total:.2f}s pronto!", flush=True)
+
         all_meta[slug] = {
             "titulo": info["titulo"],
-            "voice": "Voz Natural PT-BR (infantil_calma, zero pitch-shift)",
-            "animation": "Paper-cutout Stop-Motion (6 FPS) + Falling Leaves + Owl Blink",
+            "voice": "Voz Natural PT-BR (infantil_calma, tom suave)",
+            "animation": "Paper-cutout Stop-Motion (6 FPS, membros inteiros) + Folhas Vibrantes + Coruja Piscando",
             "total_duration": total,
             "audio": out_mp3.name,
             "scenes": scenes,
         }
-        print(f"[Voz Natural PT-BR] {slug}: {total:.2f}s pronto!", flush=True)
 
         # Renderiza as 4 cenas da parte em paralelo (4 nucleos)
         tasks = [(sc["id"], float(sc["scene_dur"]), p_idx * 4 + idx) for idx, sc in enumerate(scenes)]
