@@ -171,6 +171,29 @@
               <option value="">Nenhuma</option>
             </select>
           </div>
+
+          <!-- Editor visual de legendas -->
+          <div id="sub-editor-wrap" class="sub-editor-wrap hidden">
+            <div class="pane-head-row">
+              <div class="pane-title">Editar Legendas (<span id="sub-count">0</span>)</div>
+              <button class="chip chip-accent" onclick="saveSubtitles()">💾 Salvar</button>
+            </div>
+            <div class="fld-row">
+              <div class="fld">
+                <label>Fonte (<span id="sub-fs-val">78</span>)</label>
+                <input id="sub-fontsize" type="range" min="36" max="120" value="78" oninput="updateSubtitleStyle()" />
+              </div>
+              <div class="fld">
+                <label>Altura (<span id="sub-mv-val">180</span>)</label>
+                <input id="sub-marginv" type="range" min="40" max="500" value="180" oninput="updateSubtitleStyle()" />
+              </div>
+            </div>
+            <div class="fld-row">
+              <input id="sub-search" type="text" placeholder="Buscar palavra..." oninput="renderSubtitleEditorList()" />
+              <button class="chip" onclick="addSubtitleCueAtPlayhead()">+ Na agulha</button>
+            </div>
+            <div id="sub-cues-list" class="sub-cues-list"></div>
+          </div>
         </div>
 
         <!-- Painel: Ferramentas dos Repositórios + Motion + IA -->
@@ -226,6 +249,7 @@
               <div id="monitor-progress-fill" class="monitor-progress-fill"></div>
             </div>
             <div id="monitor-overlays-layer" class="monitor-overlays-layer"></div>
+            <div id="monitor-subtitle-live" class="monitor-subtitle-live hidden"></div>
             <div id="monitor-empty" class="monitor-empty">
               <div class="empty-icon">🎞</div>
               <div>Abra um projeto em <b>Projetos</b> ou arraste vídeos de <b>Mídia</b> para a timeline</div>

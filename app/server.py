@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -449,6 +450,146 @@ def get_tools_status() -> list[dict[str, Any]]:
             "repo": (BASE_DIR / "GaussianTalker").exists(),
         },
     ]
+
+
+def _parse_ass_time(ts: str) -> float:
+    m = re.match(r"(\d+):(\d+):(\d+)[.,](\d+)", ts.strip())
+    if not m:
+        return 0.0
+    h, mn, s, frac = int(m.group(1)), int(m.group(2)), int(m.group(3)), m.group(4)
+    div = 100.0 if len(frac) == 2 else 1000.0
+    return round(h * 3600 + mn * 60 + s + int(frac) / div, 3)
+
+
+def _fmt_ass_time(sec: float) -> str:
+    cs_total = max(0, int(round(float(sec) * 100)))
+    h = cs_total // 360000
+    m = (cs_total % 360000) // 6000
+    s = (cs_total % 6000) // 100
+    cs = cs_total % 100
+    return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
+
+
+def _fmt_srt_time(sec: float) -> str:
+    ms_total = max(0, int(round(float(sec) * 1000)))
+    h = ms_total // 3_600_000
+    m = (ms_total % 3_600_000) // 60_000
+    s = (ms_total % 60_000) // 1000
+    ms = ms_total % 1000
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def _ass_bgr_to_hex(bgr: str) -> str:
+    m = re.search(r"&H[0-9A-Fa-f]{2}([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})&?", bgr or "")
+    if not m:
+        return "#FFFFFF"
+    return f"#{m.group(3)}{m.group(2)}{m.group(1)}".upper()
+
+
+def _hex_to_ass_bgr(hex_col: str) -> str:
+    c = (hex_col or "#FFFFFF").lstrip("#")
+    if len(c) != 6:
+        return "&H00FFFFFF&"
+    return f"&H00{c[4:6]}{c[2:4]}{c[0:2]}&".upper()
+
+
+@app.get("/api/subtitles/{folder}/{filename:path}")
+def api_get_subtitles(folder: str, filename: str) -> dict[str, Any]:
+    fpath = resolve_safe_path(folder, filename)
+    raw = fpath.read_text(encoding="utf-8-sig", errors="replace")
+    ext = fpath.suffix.lower()
+    style = {"fontsize": 78, "margin_v": 180, "primary_color": "#FFFFFF", "play_res_x": 1080, "play_res_y": 1920}
+    cues: list[dict[str, Any]] = []
+
+    if ext == ".ass":
+        for line in raw.splitlines():
+            if line.startswith("PlayResX:"):
+                style["play_res_x"] = int(line.split(":", 1)[1].strip() or 1080)
+            elif line.startswith("PlayResY:"):
+                style["play_res_y"] = int(line.split(":", 1)[1].strip() or 1920)
+            elif line.startswith("Style:"):
+                parts = line.split(":", 1)[1].split(",")
+                if len(parts) >= 22:
+                    try:
+                        style["fontsize"] = int(float(parts[2].strip()))
+                        style["primary_color"] = _ass_bgr_to_hex(parts[3].strip())
+                        style["margin_v"] = int(float(parts[21].strip()))
+                    except ValueError:
+                        pass
+            elif line.startswith("Dialogue:"):
+                parts = line.split(":", 1)[1].split(",", 9)
+                if len(parts) >= 10:
+                    t0 = _parse_ass_time(parts[1])
+                    t1 = _parse_ass_time(parts[2])
+                    raw_txt = parts[9]
+                    col_match = re.search(r"\\c(&H[0-9A-Fa-f]+&)", raw_txt)
+                    cue_color = _ass_bgr_to_hex(col_match.group(1)) if col_match else ""
+                    clean_txt = re.sub(r"\{[^}]*\}", "", raw_txt).replace("\\N", "\n").strip()
+                    cues.append({"start": t0, "end": t1, "text": clean_txt, "color": cue_color})
+    else:
+        blocks = re.split(r"\r?\n\r?\n", raw.strip())
+        for blk in blocks:
+            lines = [ln.strip() for ln in blk.splitlines() if ln.strip()]
+            if len(lines) >= 2:
+                time_line = lines[1] if "-->" in lines[1] else (lines[0] if "-->" in lines[0] else "")
+                if "-->" in time_line:
+                    a, b = time_line.split("-->", 1)
+                    txt_lines = lines[2:] if time_line == lines[1] else lines[1:]
+                    clean_txt = re.sub(r"<[^>]+>", "", "\n".join(txt_lines)).strip()
+                    cues.append({"start": _parse_ass_time(a), "end": _parse_ass_time(b), "text": clean_txt, "color": ""})
+
+    return {"folder": folder, "file": filename, "format": ext.lstrip("."), "style": style, "cues": cues}
+
+
+@app.post("/api/subtitles/{folder}/{filename:path}")
+def api_save_subtitles(folder: str, filename: str, payload: dict[str, Any]) -> dict[str, Any]:
+    fpath = resolve_safe_path(folder, filename)
+    ext = fpath.suffix.lower()
+    style = payload.get("style") or {}
+    cues = payload.get("cues") or []
+
+    if ext == ".ass":
+        rx = int(style.get("play_res_x") or 1080)
+        ry = int(style.get("play_res_y") or 1920)
+        fs = int(style.get("fontsize") or 78)
+        mv = int(style.get("margin_v") or 180)
+        prim = _hex_to_ass_bgr(style.get("primary_color") or "#FFFFFF")
+        header = (
+            "[Script Info]\nScriptType: v4.00+\n"
+            f"PlayResX: {rx}\nPlayResY: {ry}\nScaledBorderAndShadow: yes\n\n"
+            "[V4+ Styles]\n"
+            "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
+            "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+            "Alignment, MarginL, MarginR, MarginV, Encoding\n"
+            f"Style: RefWord,Arial Black,{fs},{prim},&H0015CCFA,&H00000000,&H90000000,-1,0,0,0,100,100,0,0,1,7,4,2,60,60,{mv},1\n\n"
+            "[Events]\n"
+            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+        )
+        lines = [header]
+        for c in cues:
+            txt = str(c.get("text", "")).strip().replace("\n", "\\N")
+            if not txt:
+                continue
+            t0 = _fmt_ass_time(float(c.get("start", 0.0)))
+            t1 = _fmt_ass_time(max(float(c.get("start", 0.0)) + 0.08, float(c.get("end", 0.5))))
+            col_tag = f"\\c{_hex_to_ass_bgr(c['color'])}" if c.get("color") else ""
+            anim = "{\\fscx88\\fscy88\\t(0,70,\\fscx100\\fscy100)" + col_tag + "}"
+            lines.append(f"Dialogue: 0,{t0},{t1},RefWord,,0,0,0,,{anim}{txt}\n")
+        fpath.write_text("".join(lines), encoding="utf-8")
+    else:
+        lines = []
+        idx = 1
+        for c in cues:
+            txt = str(c.get("text", "")).strip()
+            if not txt:
+                continue
+            t0 = _fmt_srt_time(float(c.get("start", 0.0)))
+            t1 = _fmt_srt_time(max(float(c.get("start", 0.0)) + 0.08, float(c.get("end", 0.5))))
+            lines.append(f"{idx}\n{t0} --> {t1}\n{txt}\n")
+            idx += 1
+        fpath.write_text("\n".join(lines), encoding="utf-8")
+
+    return {"saved": filename, "count": len(cues)}
 
 
 @app.get("/api/projects")

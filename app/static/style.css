@@ -1375,6 +1375,73 @@ input[type="range"] {
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
 }
 
+.monitor-subtitle-live {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 12%;
+  max-width: 90%;
+  text-align: center;
+  font-family: "Arial Black", "Segoe UI", sans-serif;
+  font-weight: 900;
+  font-size: clamp(14px, 2.5vh, 24px);
+  color: #fff;
+  -webkit-text-stroke: 1.5px #000;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+  z-index: 18;
+  pointer-events: none;
+  white-space: pre-wrap;
+}
+
+.sub-editor-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.sub-cues-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.sub-cue-row {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 6px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sub-cue-row.active-cue {
+  border-color: var(--cyan);
+  background: rgba(6, 182, 212, 0.1);
+}
+
+.sub-cue-times {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sub-cue-times input {
+  width: 62px;
+  padding: 3px 5px;
+  font-size: 10px;
+}
+
+.sub-cue-text {
+  padding: 5px 7px !important;
+  font-size: 12px !important;
+  font-weight: 600;
+}
+
 .toast {
   position: fixed;
   bottom: 16px;

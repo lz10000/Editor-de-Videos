@@ -16,6 +16,7 @@ const appState = {
   overlays: [],  // [{ id, kind: "pill"|"hook"|"text", text, subtext, color, t_start, t_end }]
   audios: [],    // [{ id, label, folder, file, t_start, duration, volume }]
   subtitle: null,// { folder, file } | null
+  subtitleData: null, // { format, style, cues: [{start, end, text, color}] }
   selectedType: null, // "clip" | "overlay" | null
   selectedId: null,
   playhead: 0,
@@ -326,6 +327,7 @@ async function loadProject(filename) {
   updateUndoButtons();
   preloadAudioTracks();
   appState.audios.forEach((a) => fetchWaveform(a.folder, a.file));
+  loadSubtitleFile();
 
   appState.selectedType = appState.clips.length ? "clip" : null;
   appState.selectedId = appState.clips[0]?.id || null;
@@ -530,18 +532,150 @@ async function addAudioToTimeline(folder, name) {
 function setSubtitleFile(folder, file) {
   appState.subtitle = { folder, file };
   populateDropdowns();
+  loadSubtitleFile();
   renderTimeline();
   toast(`Legenda "${file}" ativada no projeto.`);
 }
 
 function onSubtitleChange() {
   const val = document.getElementById("tl-legenda-srt").value;
-  if (!val) appState.subtitle = null;
-  else {
+  if (!val) {
+    appState.subtitle = null;
+    appState.subtitleData = null;
+    const wrap = document.getElementById("sub-editor-wrap");
+    if (wrap) wrap.classList.add("hidden");
+    updateMonitorSubtitle();
+  } else {
     const [folder, file] = val.split("::");
     appState.subtitle = { folder, file };
+    loadSubtitleFile();
   }
   renderTimeline();
+}
+
+async function loadSubtitleFile() {
+  const wrap = document.getElementById("sub-editor-wrap");
+  if (!appState.subtitle || !appState.subtitle.file) {
+    appState.subtitleData = null;
+    if (wrap) wrap.classList.add("hidden");
+    updateMonitorSubtitle();
+    return;
+  }
+  try {
+    const url = `/api/subtitles/${appState.subtitle.folder}/${encodeMediaPath(appState.subtitle.file)}`;
+    const res = await fetch(url);
+    if (!res.ok) return;
+    appState.subtitleData = await res.json();
+    if (wrap) wrap.classList.remove("hidden");
+    const st = appState.subtitleData.style || {};
+    document.getElementById("sub-fontsize").value = st.fontsize || 78;
+    document.getElementById("sub-fs-val").textContent = st.fontsize || 78;
+    document.getElementById("sub-marginv").value = st.margin_v || 180;
+    document.getElementById("sub-mv-val").textContent = st.margin_v || 180;
+    renderSubtitleEditorList();
+    updateMonitorSubtitle();
+  } catch (_) {}
+}
+
+function updateSubtitleStyle() {
+  if (!appState.subtitleData) return;
+  const fs = Number(document.getElementById("sub-fontsize").value) || 78;
+  const mv = Number(document.getElementById("sub-marginv").value) || 180;
+  document.getElementById("sub-fs-val").textContent = fs;
+  document.getElementById("sub-mv-val").textContent = mv;
+  appState.subtitleData.style = { ...(appState.subtitleData.style || {}), fontsize: fs, margin_v: mv };
+  updateMonitorSubtitle();
+}
+
+function renderSubtitleEditorList() {
+  const listEl = document.getElementById("sub-cues-list");
+  const countEl = document.getElementById("sub-count");
+  if (!listEl || !appState.subtitleData) return;
+  const q = (document.getElementById("sub-search")?.value || "").trim().toLowerCase();
+  const cues = appState.subtitleData.cues || [];
+  if (countEl) countEl.textContent = cues.length;
+
+  const filtered = cues
+    .map((c, idx) => ({ c, idx }))
+    .filter(({ c }) => !q || String(c.text).toLowerCase().includes(q));
+
+  listEl.innerHTML = filtered
+    .slice(0, 260)
+    .map(
+      ({ c, idx }) => `
+      <div class="sub-cue-row" data-cue-idx="${idx}">
+        <div class="sub-cue-times">
+          <button class="chip" title="Ir para este tempo" onclick="seekTimeline(${c.start + 0.02})">▶</button>
+          <input type="number" step="0.05" value="${c.start}" onchange="editCueField(${idx}, 'start', Number(this.value))" />
+          <span class="insp-sub">→</span>
+          <input type="number" step="0.05" value="${c.end}" onchange="editCueField(${idx}, 'end', Number(this.value))" />
+          <button class="chip" title="Excluir" onclick="deleteSubtitleCue(${idx})">×</button>
+        </div>
+        <input class="sub-cue-text" type="text" value="${esc(c.text)}" oninput="editCueField(${idx}, 'text', this.value)" />
+      </div>`
+    )
+    .join("");
+}
+
+function editCueField(idx, field, val) {
+  if (!appState.subtitleData?.cues?.[idx]) return;
+  appState.subtitleData.cues[idx][field] = val;
+  updateMonitorSubtitle();
+}
+
+function addSubtitleCueAtPlayhead() {
+  if (!appState.subtitleData) return toast("Selecione ou gere uma legenda primeiro.");
+  const t0 = Number(appState.playhead.toFixed(2));
+  const t1 = Number((t0 + 1.0).toFixed(2));
+  appState.subtitleData.cues.push({ start: t0, end: t1, text: "NOVA LEGENDA", color: "" });
+  appState.subtitleData.cues.sort((a, b) => a.start - b.start);
+  renderSubtitleEditorList();
+  updateMonitorSubtitle();
+}
+
+function deleteSubtitleCue(idx) {
+  if (!appState.subtitleData?.cues) return;
+  appState.subtitleData.cues.splice(idx, 1);
+  renderSubtitleEditorList();
+  updateMonitorSubtitle();
+}
+
+async function saveSubtitles() {
+  if (!appState.subtitle || !appState.subtitleData) return toast("Nenhuma legenda ativa para salvar.");
+  const url = `/api/subtitles/${appState.subtitle.folder}/${encodeMediaPath(appState.subtitle.file)}`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      style: appState.subtitleData.style,
+      cues: appState.subtitleData.cues,
+    }),
+  });
+  if (res.ok) {
+    toast("Legendas salvas! Ao exportar MP4, as alterações serão aplicadas.");
+  } else {
+    toast("Erro ao salvar legendas.");
+  }
+}
+
+function updateMonitorSubtitle() {
+  const el = document.getElementById("monitor-subtitle-live");
+  if (!el) return;
+  const cues = appState.subtitleData?.cues || [];
+  const st = appState.subtitleData?.style || {};
+  const active = cues.find((c) => appState.playhead >= c.start && appState.playhead <= c.end);
+  if (!active || !active.text) {
+    el.classList.add("hidden");
+    return;
+  }
+  el.textContent = active.text;
+  el.style.color = active.color || st.primary_color || "#FFFFFF";
+  const mv = Number(st.margin_v || 180);
+  const resY = Number(st.play_res_y || 1920);
+  el.style.bottom = `${Math.max(4, Math.min(82, (mv / resY) * 100))}%`;
+  const fs = Number(st.fontsize || 78);
+  el.style.fontSize = `${Math.max(12, Math.min(34, fs * 0.28))}px`;
+  el.classList.remove("hidden");
 }
 
 function addOverlayAtPlayhead(kind) {
@@ -885,6 +1019,7 @@ function updatePlayheadUI() {
   document.getElementById("tc-now").textContent = fmtTime(appState.playhead);
   document.getElementById("tc-total").textContent = fmtTime(totalTimelineDur());
   updateMonitorOverlays();
+  updateMonitorSubtitle();
 }
 
 function seekTimeline(t) {
