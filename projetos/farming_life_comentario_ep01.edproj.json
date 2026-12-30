@@ -1,0 +1,652 @@
+{
+  "version": 1,
+  "meta": {
+    "name": "farming_life_comentario_ep01",
+    "formato": "horizontal",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "progress_bar": false,
+    "fade": false
+  },
+  "tracks": {
+    "video": [
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_01_bloco01_hook.mp4",
+        "duration": 2.801,
+        "start": 0.0,
+        "end": 2.801,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.06,
+            "x": -2,
+            "y": 0
+          },
+          {
+            "t": 2.801,
+            "scale": 1.14,
+            "x": 2,
+            "y": -1
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_02_bloco01_hook.mp4",
+        "duration": 2.801,
+        "start": 0.0,
+        "end": 2.801,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.14,
+            "x": 2,
+            "y": 1
+          },
+          {
+            "t": 2.801,
+            "scale": 1.07,
+            "x": -2,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_03_bloco01_hook.mp4",
+        "duration": 2.802,
+        "start": 0.0,
+        "end": 2.802,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.08,
+            "x": 0,
+            "y": 2
+          },
+          {
+            "t": 2.802,
+            "scale": 1.16,
+            "x": 0,
+            "y": -2
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_04_bloco02_deus.mp4",
+        "duration": 3.145,
+        "start": 0.0,
+        "end": 3.145,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.12,
+            "x": -3,
+            "y": -1
+          },
+          {
+            "t": 3.145,
+            "scale": 1.18,
+            "x": 3,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_05_bloco02_deus.mp4",
+        "duration": 3.145,
+        "start": 0.0,
+        "end": 3.145,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.15,
+            "x": 1,
+            "y": -2
+          },
+          {
+            "t": 3.145,
+            "scale": 1.08,
+            "x": -1,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_06_bloco02_deus.mp4",
+        "duration": 3.145,
+        "start": 0.0,
+        "end": 3.145,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.06,
+            "x": -2,
+            "y": 0
+          },
+          {
+            "t": 3.145,
+            "scale": 1.14,
+            "x": 2,
+            "y": -1
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_07_bloco02_deus.mp4",
+        "duration": 3.145,
+        "start": 0.0,
+        "end": 3.145,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.14,
+            "x": 2,
+            "y": 1
+          },
+          {
+            "t": 3.145,
+            "scale": 1.07,
+            "x": -2,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_08_bloco02_deus.mp4",
+        "duration": 3.144,
+        "start": 0.0,
+        "end": 3.144,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.08,
+            "x": 0,
+            "y": 2
+          },
+          {
+            "t": 3.144,
+            "scale": 1.16,
+            "x": 0,
+            "y": -2
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_09_bloco03_floresta.mp4",
+        "duration": 3.212,
+        "start": 0.0,
+        "end": 3.212,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.12,
+            "x": -3,
+            "y": -1
+          },
+          {
+            "t": 3.212,
+            "scale": 1.18,
+            "x": 3,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_10_bloco03_floresta.mp4",
+        "duration": 3.212,
+        "start": 0.0,
+        "end": 3.212,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.15,
+            "x": 1,
+            "y": -2
+          },
+          {
+            "t": 3.212,
+            "scale": 1.08,
+            "x": -1,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_11_bloco03_floresta.mp4",
+        "duration": 3.212,
+        "start": 0.0,
+        "end": 3.212,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.06,
+            "x": -2,
+            "y": 0
+          },
+          {
+            "t": 3.212,
+            "scale": 1.14,
+            "x": 2,
+            "y": -1
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_12_bloco03_floresta.mp4",
+        "duration": 3.212,
+        "start": 0.0,
+        "end": 3.212,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.14,
+            "x": 2,
+            "y": 1
+          },
+          {
+            "t": 3.212,
+            "scale": 1.07,
+            "x": -2,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_13_bloco03_floresta.mp4",
+        "duration": 3.212,
+        "start": 0.0,
+        "end": 3.212,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.08,
+            "x": 0,
+            "y": 2
+          },
+          {
+            "t": 3.212,
+            "scale": 1.16,
+            "x": 0,
+            "y": -2
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_14_bloco04_enxada.mp4",
+        "duration": 3.769,
+        "start": 0.0,
+        "end": 3.769,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.12,
+            "x": -3,
+            "y": -1
+          },
+          {
+            "t": 3.769,
+            "scale": 1.18,
+            "x": 3,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_15_bloco04_enxada.mp4",
+        "duration": 3.769,
+        "start": 0.0,
+        "end": 3.769,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.15,
+            "x": 1,
+            "y": -2
+          },
+          {
+            "t": 3.769,
+            "scale": 1.08,
+            "x": -1,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_16_bloco04_enxada.mp4",
+        "duration": 3.769,
+        "start": 0.0,
+        "end": 3.769,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.06,
+            "x": -2,
+            "y": 0
+          },
+          {
+            "t": 3.769,
+            "scale": 1.14,
+            "x": 2,
+            "y": -1
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_17_bloco04_enxada.mp4",
+        "duration": 3.769,
+        "start": 0.0,
+        "end": 3.769,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.14,
+            "x": 2,
+            "y": 1
+          },
+          {
+            "t": 3.769,
+            "scale": 1.07,
+            "x": -2,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_18_bloco04_enxada.mp4",
+        "duration": 3.768,
+        "start": 0.0,
+        "end": 3.768,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.08,
+            "x": 0,
+            "y": 2
+          },
+          {
+            "t": 3.768,
+            "scale": 1.16,
+            "x": 0,
+            "y": -2
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_19_bloco05_lobos.mp4",
+        "duration": 3.691,
+        "start": 0.0,
+        "end": 3.691,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.12,
+            "x": -3,
+            "y": -1
+          },
+          {
+            "t": 3.691,
+            "scale": 1.18,
+            "x": 3,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_20_bloco05_lobos.mp4",
+        "duration": 3.691,
+        "start": 0.0,
+        "end": 3.691,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.15,
+            "x": 1,
+            "y": -2
+          },
+          {
+            "t": 3.691,
+            "scale": 1.08,
+            "x": -1,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_21_bloco05_lobos.mp4",
+        "duration": 3.691,
+        "start": 0.0,
+        "end": 3.691,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.06,
+            "x": -2,
+            "y": 0
+          },
+          {
+            "t": 3.691,
+            "scale": 1.14,
+            "x": 2,
+            "y": -1
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_22_bloco05_lobos.mp4",
+        "duration": 3.691,
+        "start": 0.0,
+        "end": 3.691,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.14,
+            "x": 2,
+            "y": 1
+          },
+          {
+            "t": 3.691,
+            "scale": 1.07,
+            "x": -2,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_23_bloco06_cta.mp4",
+        "duration": 3.106,
+        "start": 0.0,
+        "end": 3.106,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.08,
+            "x": 0,
+            "y": 2
+          },
+          {
+            "t": 3.106,
+            "scale": 1.16,
+            "x": 0,
+            "y": -2
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_24_bloco06_cta.mp4",
+        "duration": 3.106,
+        "start": 0.0,
+        "end": 3.106,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.12,
+            "x": -3,
+            "y": -1
+          },
+          {
+            "t": 3.106,
+            "scale": 1.18,
+            "x": 3,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_25_bloco06_cta.mp4",
+        "duration": 3.106,
+        "start": 0.0,
+        "end": 3.106,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.15,
+            "x": 1,
+            "y": -2
+          },
+          {
+            "t": 3.106,
+            "scale": 1.08,
+            "x": -1,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_26_bloco06_cta.mp4",
+        "duration": 3.106,
+        "start": 0.0,
+        "end": 3.106,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.06,
+            "x": -2,
+            "y": 0
+          },
+          {
+            "t": 3.106,
+            "scale": 1.14,
+            "x": 2,
+            "y": -1
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_farming_life_comentario_ep01/corte_27_bloco06_cta.mp4",
+        "duration": 3.108,
+        "start": 0.0,
+        "end": 3.108,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.14,
+            "x": 2,
+            "y": 1
+          },
+          {
+            "t": 3.108,
+            "scale": 1.07,
+            "x": -2,
+            "y": 0
+          }
+        ]
+      }
+    ],
+    "overlays": [],
+    "audio": [
+      {
+        "label": "Narração PT-BR (Antonio +10% +3Hz)",
+        "folder": "projetos",
+        "file": "assets/farming_life_comentario_ep01_narracao.mp3",
+        "t_start": 0.0,
+        "duration": 89.328,
+        "volume": 1.0
+      }
+    ],
+    "subtitles": {
+      "folder": "exportacao",
+      "file": "farming_life_comentario_ep01.ass"
+    }
+  }
+}
