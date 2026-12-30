@@ -249,7 +249,7 @@
               <div id="monitor-progress-fill" class="monitor-progress-fill"></div>
             </div>
             <div id="monitor-overlays-layer" class="monitor-overlays-layer"></div>
-            <div id="monitor-subtitle-live" class="monitor-subtitle-live hidden"></div>
+            <div id="monitor-subtitle-live" class="monitor-subtitle-live hidden" title="Arraste para cima ou para baixo para reposicionar a legenda" onmousedown="startMonitorSubtitleDrag(event)"></div>
             <div id="monitor-empty" class="monitor-empty">
               <div class="empty-icon">🎞</div>
               <div>Abra um projeto em <b>Projetos</b> ou arraste vídeos de <b>Mídia</b> para a timeline</div>
@@ -457,6 +457,10 @@
           <div class="tl-row tl-row-sm">
             <div class="tl-gutter">T1 Pílulas</div>
             <div id="lane-text" class="tl-lane"></div>
+          </div>
+          <div class="tl-row tl-row-sm">
+            <div class="tl-gutter">S1 Legendas</div>
+            <div id="lane-subs" class="tl-lane"></div>
           </div>
           <div class="tl-row tl-row-video">
             <div class="tl-gutter">V1 Vídeo</div>

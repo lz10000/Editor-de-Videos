@@ -570,9 +570,11 @@ async function loadSubtitleFile() {
     const st = appState.subtitleData.style || {};
     document.getElementById("sub-fontsize").value = st.fontsize || 78;
     document.getElementById("sub-fs-val").textContent = st.fontsize || 78;
+    document.getElementById("sub-marginv").max = Math.round((st.play_res_y || 1080) * 0.85);
     document.getElementById("sub-marginv").value = st.margin_v || 180;
     document.getElementById("sub-mv-val").textContent = st.margin_v || 180;
     renderSubtitleEditorList();
+    renderTimeline();
     updateMonitorSubtitle();
   } catch (_) {}
 }
@@ -620,6 +622,7 @@ function renderSubtitleEditorList() {
 function editCueField(idx, field, val) {
   if (!appState.subtitleData?.cues?.[idx]) return;
   appState.subtitleData.cues[idx][field] = val;
+  renderTimeline();
   updateMonitorSubtitle();
 }
 
@@ -630,6 +633,7 @@ function addSubtitleCueAtPlayhead() {
   appState.subtitleData.cues.push({ start: t0, end: t1, text: "NOVA LEGENDA", color: "" });
   appState.subtitleData.cues.sort((a, b) => a.start - b.start);
   renderSubtitleEditorList();
+  renderTimeline();
   updateMonitorSubtitle();
 }
 
@@ -637,6 +641,7 @@ function deleteSubtitleCue(idx) {
   if (!appState.subtitleData?.cues) return;
   appState.subtitleData.cues.splice(idx, 1);
   renderSubtitleEditorList();
+  renderTimeline();
   updateMonitorSubtitle();
 }
 
@@ -671,11 +676,48 @@ function updateMonitorSubtitle() {
   el.textContent = active.text;
   el.style.color = active.color || st.primary_color || "#FFFFFF";
   const mv = Number(st.margin_v || 180);
-  const resY = Number(st.play_res_y || 1920);
-  el.style.bottom = `${Math.max(4, Math.min(82, (mv / resY) * 100))}%`;
+  const resY = Number(st.play_res_y || 1080);
+  el.style.bottom = `${Math.max(3, Math.min(86, (mv / resY) * 100))}%`;
   const fs = Number(st.fontsize || 78);
   el.style.fontSize = `${Math.max(12, Math.min(34, fs * 0.28))}px`;
   el.classList.remove("hidden");
+}
+
+function startMonitorSubtitleDrag(e) {
+  if (!appState.subtitleData) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const stage = document.getElementById("stage-frame");
+  const rect = stage.getBoundingClientRect();
+  const st = appState.subtitleData.style || {};
+  const resY = Number(st.play_res_y || 1080);
+  const startY = e.clientY;
+  const origMv = Number(st.margin_v || 120);
+  let moved = false;
+
+  const onMove = (ev) => {
+    const dy = startY - ev.clientY; // arrastar para cima aumenta bottom/margin_v
+    if (!moved && Math.abs(dy) < 2) return;
+    moved = true;
+    const deltaMv = (dy / Math.max(1, rect.height)) * resY;
+    const newMv = Math.round(Math.max(20, Math.min(resY * 0.85, origMv + deltaMv)));
+    appState.subtitleData.style = { ...st, margin_v: newMv };
+    const sl = document.getElementById("sub-marginv");
+    if (sl) sl.value = newMv;
+    const lb = document.getElementById("sub-mv-val");
+    if (lb) lb.textContent = newMv;
+    updateMonitorSubtitle();
+  };
+
+  const onUp = () => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    if (moved) {
+      saveSubtitles();
+    }
+  };
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
 }
 
 function addOverlayAtPlayhead(kind) {
@@ -1134,6 +1176,28 @@ function renderTimeline() {
     tLane.appendChild(el);
   });
 
+  // Faixa S1 (Legendas .ass / .srt — clicáveis e arrastáveis na timeline!)
+  const sLane = document.getElementById("lane-subs");
+  if (sLane) {
+    sLane.innerHTML = "";
+    const cues = appState.subtitleData?.cues || [];
+    cues.forEach((cue, idx) => {
+      const el = document.createElement("div");
+      el.className = "sub-block";
+      el.style.left = `${cue.start * px}px`;
+      el.style.width = `${Math.max(20, (cue.end - cue.start) * px)}px`;
+      el.title = `${cue.text} (${cue.start}s → ${cue.end}s)`;
+      el.innerHTML = `<div class="ov-trim ov-trim-l" data-sedge="left"></div><span>${esc(cue.text)}</span><div class="ov-trim ov-trim-r" data-sedge="right"></div>`;
+      el.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const edge = e.target.dataset ? e.target.dataset.sedge : null;
+        startSubtitleCueDrag(e, el, cue, idx, edge || "move", px);
+      });
+      sLane.appendChild(el);
+    });
+  }
+
   // Faixa V1 (Vídeo + Filmstrip + Keyframes ◆ + Arrastar para reordenar)
   const vLane = document.getElementById("lane-video");
   vLane.innerHTML = "";
@@ -1238,6 +1302,48 @@ function renderTimeline() {
   }
 
   updatePlayheadUI();
+}
+
+function startSubtitleCueDrag(downEvt, el, cue, idx, mode, px) {
+  const startX = downEvt.clientX;
+  const oS = cue.start, oE = cue.end;
+  let moved = false;
+  el.style.cursor = "grabbing";
+
+  const onMove = (ev) => {
+    const dx = ev.clientX - startX;
+    if (!moved && Math.abs(dx) < 3) return;
+    moved = true;
+    const dt = dx / px;
+    if (mode === "move") {
+      const dur = oE - oS;
+      cue.start = Number(Math.max(0, oS + dt).toFixed(2));
+      cue.end = Number((cue.start + dur).toFixed(2));
+    } else if (mode === "left") {
+      cue.start = Number(Math.max(0, Math.min(oE - 0.08, oS + dt)).toFixed(2));
+    } else if (mode === "right") {
+      cue.end = Number(Math.max(oS + 0.08, oE + dt).toFixed(2));
+    }
+    el.style.left = `${cue.start * px}px`;
+    el.style.width = `${Math.max(20, (cue.end - cue.start) * px)}px`;
+    updateMonitorSubtitle();
+  };
+
+  const onUp = () => {
+    el.style.cursor = "grab";
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    if (!moved) {
+      seekTimeline(cue.start + 0.02);
+      switchRail("legendas");
+    } else {
+      renderSubtitleEditorList();
+      renderTimeline();
+      saveSubtitles();
+    }
+  };
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
 }
 
 function startOverlayTimeDrag(downEvt, el, ov, mode, px) {
