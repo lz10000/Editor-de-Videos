@@ -102,15 +102,19 @@ SCENE_CFG: dict[str, dict[str, Any]] = {
     },
     "p1_c3": {
         "owl_eyes": [(0.415, 0.457, 0.025, 0.015), (0.482, 0.460, 0.022, 0.015)],
+        # UMA UNICA caixa bem larga agrupando TODOS os 3 esquilos juntos (zero corte vertical entre eles!)
         "cutouts": [
-            {"box": (0.31, 0.62, 0.64, 0.84), "style": "bow_play"},
-            {"box": (0.68, 0.59, 1.00, 0.83), "style": "bow_play_alt"},
+            {"box": (0.26, 0.54, 1.00, 0.88), "style": "bow_play"},
         ],
         "lantern": (0.295, 0.415),
         "leaves": 24,
     },
     "p1_c4": {
-        "cutouts": [{"box": (0.03, 0.50, 0.59, 0.82), "style": "happy_hop"}],
+        # Nozinho pulando + os 2 esquilinhos no tronco agrupados em uma unica caixa folgada a direita
+        "cutouts": [
+            {"box": (0.00, 0.46, 0.64, 0.86), "style": "happy_hop"},
+            {"box": (0.70, 0.30, 1.00, 0.64), "style": "peek_play"},
+        ],
         "leaves": 26,
     },
     "p2_c1": {
@@ -243,28 +247,57 @@ def prepare_paper_cutouts_for_scene(cid: str, img_png: Path, session) -> dict[st
         x1 = min(WW, int(bx1 * WW))
         y1 = min(WH, int(by1 * WH))
 
-        crop_rgb = base_im.crop((x0, y0, x1, y1))
-        cut_rgba = remove(crop_rgb, session=session)
-        cut_arr = np.asarray(cut_rgba, dtype=np.uint8)
-        alpha = cut_arr[:, :, 3]
+        # VALIDACAO AUTOMATICA ANTI-CORTE DE BORDA:
+        # Expande automaticamente a caixa se a mascara alpha (>20) encostar em qualquer borda interna!
+        max_expand = 4
+        clean_m = None
+        cut_arr = None
+        for attempt in range(max_expand + 1):
+            crop_rgb = base_im.crop((x0, y0, x1, y1))
+            cut_rgba = remove(crop_rgb, session=session)
+            cut_arr = np.asarray(cut_rgba, dtype=np.uint8)
+            alpha = cut_arr[:, :, 3]
 
-        # Limpa mascara PRESERVANDO 100% bracos, pernas, patas e cauda (sem MORPH_OPEN destrutivo!)
-        bin_m = (alpha > 52).astype(np.uint8) * 255
-        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
-        bin_m = cv2.morphologyEx(bin_m, cv2.MORPH_CLOSE, kernel, iterations=2)
+            # Limpa mascara PRESERVANDO 100% bracos, pernas, patas e cauda (sem MORPH_OPEN destrutivo!)
+            bin_m = (alpha > 52).astype(np.uint8) * 255
+            kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+            bin_m = cv2.morphologyEx(bin_m, cv2.MORPH_CLOSE, kernel, iterations=2)
 
-        # Mantem o corpo principal E qualquer membro conectado ou proximo (>= 0.8% da area principal)
-        num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(bin_m, connectivity=8)
-        if num_labels > 1:
-            areas = stats[1:, cv2.CC_STAT_AREA]
-            max_area = int(areas.max())
-            min_keep = max(40, int(max_area * 0.008))
-            clean_m = np.zeros_like(bin_m)
-            for lbl in range(1, num_labels):
-                if stats[lbl, cv2.CC_STAT_AREA] >= min_keep:
-                    clean_m[labels == lbl] = 255
-        else:
-            clean_m = bin_m
+            num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(bin_m, connectivity=8)
+            if num_labels > 1:
+                areas = stats[1:, cv2.CC_STAT_AREA]
+                max_area = int(areas.max())
+                min_keep = max(40, int(max_area * 0.008))
+                clean_m = np.zeros_like(bin_m)
+                for lbl in range(1, num_labels):
+                    if stats[lbl, cv2.CC_STAT_AREA] >= min_keep:
+                        clean_m[labels == lbl] = 255
+            else:
+                clean_m = bin_m
+
+            # Verifica se alpha > 20 encosta nas bordas internas da caixa de recorte
+            touch_l = x0 > 0 and bool(np.any(clean_m[:, :3] > 20))
+            touch_r = x1 < WW and bool(np.any(clean_m[:, -3:] > 20))
+            touch_t = y0 > 0 and bool(np.any(clean_m[:3, :] > 20))
+            touch_b = y1 < int(WH * 0.94) and bool(np.any(clean_m[-3:, :] > 20))
+
+            if not (touch_l or touch_r or touch_t or touch_b):
+                break
+
+            sides = [s for s, flag in (("ESQ", touch_l), ("DIR", touch_r), ("TOPO", touch_t), ("BASE", touch_b)) if flag]
+            print(f"  [AVISO BORDA] {cid} cut_{idx} (tentativa {attempt+1}): mascara encostou em {sides} — expandindo caixa automaticamente!", flush=True)
+            step_x = int(WW * 0.07)
+            step_y = int(WH * 0.05)
+            if touch_l:
+                x0 = max(0, x0 - step_x)
+            if touch_r:
+                x1 = min(WW, x1 + step_x)
+            if touch_t:
+                y0 = max(0, y0 - step_y)
+            if touch_b:
+                y1 = min(WH, y1 + step_y)
+
+        assert clean_m is not None and cut_arr is not None
 
         # Se a mascara ficou muito pequena (<3% da caixa), pula para evitar artefato
         if int((clean_m > 0).sum()) < int(0.03 * (x1 - x0) * (y1 - y0)):
