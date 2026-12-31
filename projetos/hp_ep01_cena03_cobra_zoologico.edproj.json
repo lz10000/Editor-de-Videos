@@ -1,0 +1,514 @@
+{
+  "version": 1,
+  "meta": {
+    "name": "hp_ep01_cena03_cobra_zoologico",
+    "formato": "vertical",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "progress_bar": false,
+    "fade": false
+  },
+  "tracks": {
+    "video": [
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_01.mp4",
+        "duration": 2.367,
+        "start": 0.0,
+        "end": 2.367,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.367,
+            "scale": 1.08,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_02.mp4",
+        "duration": 2.3,
+        "start": 0.0,
+        "end": 2.3,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.3,
+            "scale": 1.06,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_03.mp4",
+        "duration": 2.367,
+        "start": 0.0,
+        "end": 2.367,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.04,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.367,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_04.mp4",
+        "duration": 2.4,
+        "start": 0.0,
+        "end": 2.4,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.4,
+            "scale": 1.06,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_05.mp4",
+        "duration": 2.267,
+        "start": 0.0,
+        "end": 2.267,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.05,
+            "x": -1.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.267,
+            "scale": 1.0,
+            "x": 1.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_06.mp4",
+        "duration": 2.5,
+        "start": 0.0,
+        "end": 2.5,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.5,
+            "scale": 1.07,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_07.mp4",
+        "duration": 2.5,
+        "start": 0.0,
+        "end": 2.5,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.5,
+            "scale": 1.06,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_08.mp4",
+        "duration": 2.533,
+        "start": 0.0,
+        "end": 2.533,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 1.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.533,
+            "scale": 1.08,
+            "x": -1.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_09.mp4",
+        "duration": 2.5,
+        "start": 0.0,
+        "end": 2.5,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.05,
+            "x": -1.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.5,
+            "scale": 1.0,
+            "x": 1.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_10.mp4",
+        "duration": 2.5,
+        "start": 0.0,
+        "end": 2.5,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.5,
+            "scale": 1.08,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_11.mp4",
+        "duration": 2.367,
+        "start": 0.0,
+        "end": 2.367,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.05,
+            "x": -1.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.367,
+            "scale": 1.0,
+            "x": 1.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_12.mp4",
+        "duration": 2.5,
+        "start": 0.0,
+        "end": 2.5,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.5,
+            "scale": 1.08,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_13.mp4",
+        "duration": 2.5,
+        "start": 0.0,
+        "end": 2.5,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.5,
+            "scale": 1.06,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_14.mp4",
+        "duration": 2.367,
+        "start": 0.0,
+        "end": 2.367,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.05,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.367,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_15.mp4",
+        "duration": 2.6,
+        "start": 0.0,
+        "end": 2.6,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.6,
+            "scale": 1.06,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_16.mp4",
+        "duration": 2.5,
+        "start": 0.0,
+        "end": 2.5,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 1.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.5,
+            "scale": 1.07,
+            "x": -1.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_17.mp4",
+        "duration": 2.5,
+        "start": 0.0,
+        "end": 2.5,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.05,
+            "x": -1.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.5,
+            "scale": 1.0,
+            "x": 1.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_18.mp4",
+        "duration": 2.367,
+        "start": 0.0,
+        "end": 2.367,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.367,
+            "scale": 1.05,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_19.mp4",
+        "duration": 2.567,
+        "start": 0.0,
+        "end": 2.567,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.567,
+            "scale": 1.07,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_20.mp4",
+        "duration": 2.6,
+        "start": 0.0,
+        "end": 2.6,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.6,
+            "scale": 1.08,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena03_cobra_zoologico/cut_21.mp4",
+        "duration": 2.6,
+        "start": 0.0,
+        "end": 2.6,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.05,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.6,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      }
+    ],
+    "overlays": [],
+    "audio": [
+      {
+        "label": "ElevenLabs George (Cena 3 - Cobra no Zoologico)",
+        "folder": "projetos",
+        "file": "assets/hp_ep01_cena03_cobra_zoologico_narracao.mp3",
+        "t_start": 0.0,
+        "duration": 51.2,
+        "volume": 1.0
+      }
+    ],
+    "subtitles": {
+      "folder": "exportacao",
+      "file": "hp_ep01_cena03_cobra_zoologico.ass"
+    }
+  }
+}
