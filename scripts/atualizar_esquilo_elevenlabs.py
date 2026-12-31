@@ -1,28 +1,27 @@
 """
-Atualiza a serie "A Historia do Esquilo Nozinho" (Partes 1 a 4):
-1) Gera nova narracao em voz feminina calma e suave via ElevenLabs (Sarah, eleven_v4)
-   lendo ELEVENLABS_API_KEY do .env (via python-dotenv).
-2) Anima todas as 16 ilustracoes com movimentos neutros suaves (Ken Burns respiratorio,
-   pan horizontal/vertical suave, leve flutuacao e particulas douradas sutis de luz)
-   para nenhuma imagem ficar estatica.
-3) Re-gera legendas infantis (.ass) com Whisper, atualiza os 4 .edproj.json
-   e renderiza os 4 MP4s finais em exportacao/.
+Atualiza APENAS o audio e legendas da serie "A Historia do Esquilo Nozinho" (Partes 1 a 4)
+usando exclusivamente ElevenLabs (SEM edge-tts, SEM pitch-shift, SEM corte de agudos e SEM eco):
+- Voz ativa: Bella (premade disponivel em todos os planos: hpp4J3VqNfWAUOO0d1Us)
+  (Para usar Mayla da Voice Library quando houver plano pago, basta trocar VOICE_ID para NS7yU4WmAouJsg84X3Mg)
+- Audio puro do ElevenLabs com apenas normalizacao limpa para -17 LUFS (true peak -1.5 dBTP)
+- Preserva intactos os clipes visuais ja renderizados em projetos/assets/cenas_esquilo_nozinho_parte*/
+- Re-sincroniza legendas infantis (.ass) amplas e limpas com os tempos exatos de cada cena
+- Atualiza a faixa A1 e os tempos de V1 nos 4 .edproj.json e re-exporta exportacao/esquilo_nozinho_parte1..4.mp4
 """
 
 from __future__ import annotations
 
 import json
-import math
 import os
-import random
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from dotenv import load_dotenv
-from PIL import Image, ImageDraw, ImageFilter
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -30,12 +29,13 @@ load_dotenv(BASE_DIR / ".env")
 from elevenlabs import ElevenLabs, VoiceSettings  # noqa: E402
 
 ASSETS_DIR = BASE_DIR / "projetos" / "assets"
-IMG_DIR = ASSETS_DIR / "img_esquilo_nozinho"
 TIMINGS_FILE = ASSETS_DIR / "esquilo_nozinho_timings.json"
 RENDER_PROJ_SCRIPT = BASE_DIR / "scripts" / "renderizar_projeto.py"
 
-# Voz feminina calma e suave pre-made (Sarah - disponivel em todos os planos)
-VOICE_ID = "EXAVITQu4vr4xnSDxMaL"
+# Voz premade quente e calma liberada via API em todos os planos (Bella)
+# Obs.: Mayla (NS7yU4WmAouJsg84X3Mg) e da Voice Library e requer plano pago da ElevenLabs.
+VOICE_ID = "hpp4J3VqNfWAUOO0d1Us"
+VOICE_NAME = "Bella"
 MODEL_ID = "eleven_v4"
 
 PARTES = {
@@ -125,8 +125,9 @@ def synth_elevenlabs(client: ElevenLabs, texto: str, out_mp3: Path) -> float:
         text=texto,
         voice_id=VOICE_ID,
         model_id=MODEL_ID,
+        language_code="pt",
         output_format="mp3_44100_128",
-        voice_settings=VoiceSettings(stability=0.72, similarity_boost=0.78),
+        voice_settings=VoiceSettings(stability=0.70, similarity_boost=0.78),
     )
     with open(out_mp3, "wb") as f:
         for chunk in audio:
@@ -134,151 +135,81 @@ def synth_elevenlabs(client: ElevenLabs, texto: str, out_mp3: Path) -> float:
     return probe_dur(out_mp3)
 
 
-def make_particles_overlay(out_png: Path, seed: int) -> None:
-    """Cria uma camada sutil de particulas douradas de luz (poeira magica neutra) para flutuar sobre a cena."""
-    rng = random.Random(seed)
-    img = Image.new("RGBA", (1080, 2400), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    for _ in range(42):
-        x = rng.randint(40, 1040)
-        y = rng.randint(40, 2360)
-        r = rng.randint(4, 13)
-        alpha = rng.randint(45, 125)
-        draw.ellipse((x - r, y - r, x + r, y + r), fill=(255, 244, 196, alpha))
-    img = img.filter(ImageFilter.GaussianBlur(4))
-    img.save(out_png, "PNG")
-
-
-def render_animated_scene(img_png: Path, out_mp4: Path, dur: float, motion_idx: int) -> None:
-    """
-    Gera um clipe MP4 1080x1920 30fps com movimento neutro suave:
-    - Zoom respiratorio + pan horizontal/vertical continuo + leve flutuacao senoidal
-    - Particulas sutis de luz dourada subindo devagar
-    - Fade in/out suave de 0.45s
-    """
-    ffmpeg = shutil.which("ffmpeg")
-    frames = max(30, int(round(dur * 30)))
-
-    # 4 movimentos neutros suaves e variados (sem cortes bruscos)
-    modes = [
-        # 0: Zoom-in suave + leve subida + flutuacao horizontal gentil
-        (
-            f"1.04+0.12*(on/{frames})+0.012*sin(2*PI*on/150)",
-            "iw/2-(iw/zoom/2)+18*sin(2*PI*on/210)",
-            f"ih/2-(ih/zoom/2)+26*(1-on/{frames})-14*(on/{frames})",
-        ),
-        # 1: Pan horizontal suave esquerda -> direita + leve respiracao de zoom
-        (
-            f"1.12+0.03*sin(2*PI*on/180)",
-            f"iw/2-(iw/zoom/2)-36*(1-on/{frames})+36*(on/{frames})",
-            "ih/2-(ih/zoom/2)+14*sin(2*PI*on/200)",
-        ),
-        # 2: Zoom-out suave + leve descida
-        (
-            f"1.15-0.11*(on/{frames})+0.010*sin(2*PI*on/160)",
-            "iw/2-(iw/zoom/2)-16*sin(2*PI*on/220)",
-            f"ih/2-(ih/zoom/2)-24*(1-on/{frames})+20*(on/{frames})",
-        ),
-        # 3: Pan horizontal suave direita -> esquerda + leve aproximacao
-        (
-            f"1.06+0.09*(on/{frames})",
-            f"iw/2-(iw/zoom/2)+34*(1-on/{frames})-34*(on/{frames})",
-            "ih/2-(ih/zoom/2)-12*sin(2*PI*on/190)",
-        ),
-    ]
-    z_expr, x_expr, y_expr = modes[motion_idx % len(modes)]
-    fade_out_st = max(0.0, dur - 0.45)
-
-    with tempfile.TemporaryDirectory() as td:
-        p_png = Path(td) / "particles.png"
-        make_particles_overlay(p_png, seed=100 + motion_idx)
-        fc = (
-            f"[0:v]scale=1300:2312:force_original_aspect_ratio=increase,crop=1300:2312,"
-            f"zoompan=z='{z_expr}':x='clip({x_expr},0,iw-iw/zoom)':y='clip({y_expr},0,ih-ih/zoom)':"
-            f"d={frames}:s=1080x1920:fps=30,setsar=1[base];"
-            f"[1:v]format=rgba[pts];"
-            f"[base][pts]overlay=x='14*sin(t*0.7)':y='-22*t':shortest=1,"
-            f"fade=t=in:st=0:d=0.45,fade=t=out:st={fade_out_st:.2f}:d=0.45,format=yuv420p[vout]"
-        )
-        cmd = [
-            ffmpeg,
-            "-y",
-            "-i",
-            str(img_png),
-            "-loop",
-            "1",
-            "-t",
-            f"{dur:.3f}",
-            "-i",
-            str(p_png),
-            "-filter_complex",
-            fc,
-            "-map",
-            "[vout]",
-            "-t",
-            f"{dur:.3f}",
-            "-c:v",
-            "libx264",
-            "-preset",
-            "medium",
-            "-crf",
-            "19",
-            "-pix_fmt",
-            "yuv420p",
-            "-movflags",
-            "+faststart",
-            str(out_mp4),
-        ]
-        subprocess.run(cmd, check=True, capture_output=True)
-
-
 def ass_time(sec: float) -> str:
     cs = max(0, int(round(sec * 100)))
     return f"{cs // 360000}:{(cs % 360000) // 6000:02d}:{(cs % 6000) // 100:02d}.{cs % 100:02d}"
 
 
-def gerar_legendas_infantis(model, mp3_path: Path, out_ass: Path) -> None:
-    res = model.transcribe(str(mp3_path), language="pt", word_timestamps=True, verbose=False)
-    words = []
-    for seg in res.get("segments", []):
-        for w in seg.get("words", []):
-            txt = str(w.get("word", "")).strip()
-            if txt:
-                words.append({"text": txt, "start": float(w["start"]), "end": float(w["end"])})
+def split_clean_subtitle_blocks(text: str, max_line_chars: int = 38) -> list[str]:
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?:;])\s+", text.strip()) if s.strip()]
+    blocks: list[str] = []
+    for sent in sentences:
+        words = sent.split()
+        cur_words: list[str] = []
+        cur_len = 0
+        for w in words:
+            add_len = len(w) + (1 if cur_words else 0)
+            if cur_words and (cur_len + add_len > max_line_chars * 2 - 4):
+                blocks.append(" ".join(cur_words))
+                cur_words = [w]
+                cur_len = len(w)
+            else:
+                cur_words.append(w)
+                cur_len += add_len
+        if cur_words:
+            blocks.append(" ".join(cur_words))
 
-    chunks = []
-    i = 0
-    while i < len(words):
-        grp = words[i : i + 6]
-        text_list = [x["text"] for x in grp]
-        if len(text_list) >= 4:
-            mid = len(text_list) // 2
-            line = " ".join(text_list[:mid]) + "\\N" + " ".join(text_list[mid:])
+    formatted: list[str] = []
+    for blk in blocks:
+        if len(blk) <= max_line_chars:
+            formatted.append(blk)
         else:
-            line = " ".join(text_list)
-        chunks.append({"start": grp[0]["start"], "end": grp[-1]["end"], "text": line})
-        i += 6
+            words = blk.split()
+            best_idx = len(words) // 2
+            best_diff = 999
+            for idx in range(1, len(words)):
+                l1 = " ".join(words[:idx])
+                l2 = " ".join(words[idx:])
+                if len(l1) <= max_line_chars + 4 and len(l2) <= max_line_chars + 4:
+                    diff = abs(len(l1) - len(l2))
+                    if diff < best_diff:
+                        best_diff = diff
+                        best_idx = idx
+            formatted.append(" ".join(words[:best_idx]) + "\\N" + " ".join(words[best_idx:]))
+    return formatted
 
+
+def gerar_legendas_alinhadas(scenes: list[dict[str, Any]], out_ass: Path) -> None:
     header = """[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
+WrapStyle: 2
 ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: KidsSub,Arial Rounded MT Bold,58,&H00E8FFF8,&H0015CCFA,&H00141414,&H80000000,-1,0,0,0,100,100,0,0,1,6,3,2,70,70,220,1
+Style: KidsSub,Segoe UI,46,&H00FFFDF5,&H0015CCFA,&H00261A12,&H78000000,-1,0,0,0,100,100,0,0,1,4.5,2.5,2,46,46,125,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     lines = [header]
-    for idx, ch in enumerate(chunks):
-        t0 = ch["start"]
-        t1 = max(t0 + 0.4, ch["end"])
-        if idx + 1 < len(chunks):
-            t1 = min(t1, chunks[idx + 1]["start"] - 0.02)
-        lines.append(f"Dialogue: 0,{ass_time(t0)},{ass_time(t1)},KidsSub,,0,0,0,,{ch['text']}\n")
+    for sc in scenes:
+        t0_scene = float(sc["t_start"])
+        speech_dur = float(sc["speech_dur"])
+        blocks = split_clean_subtitle_blocks(sc["texto"], max_line_chars=38)
+        weights = [max(8, len(b.replace("\\N", " ")) + 4 * b.count(".") + 2 * b.count(",")) for b in blocks]
+        total_w = float(sum(weights))
+        cur = t0_scene
+        for idx, (blk, w_val) in enumerate(zip(blocks, weights)):
+            seg_d = speech_dur * (w_val / total_w)
+            t_start = cur
+            t_end = cur + seg_d
+            if idx + 1 < len(blocks):
+                t_end = max(t_start + 0.35, t_end - 0.03)
+            lines.append(f"Dialogue: 0,{ass_time(t_start)},{ass_time(t_end)},KidsSub,,0,0,0,,{blk}\n")
+            cur += seg_d
 
     out_ass.parent.mkdir(parents=True, exist_ok=True)
     out_ass.write_text("".join(lines), encoding="utf-8")
@@ -291,20 +222,14 @@ def main() -> None:
         raise RuntimeError("FFmpeg nao encontrado.")
 
     client = ElevenLabs()
-    import whisper
-
-    print("[Whisper] Carregando modelo 'small'...")
-    w_model = whisper.load_model("small")
-
-    pause = 0.40
+    pause = 0.42
     all_meta = {}
 
-    for p_idx, (slug, info) in enumerate(PARTES.items()):
+    for slug, info in PARTES.items():
         out_mp3 = ASSETS_DIR / f"{slug}_narracao.mp3"
         cenas_dir = ASSETS_DIR / f"cenas_{slug}"
-        cenas_dir.mkdir(parents=True, exist_ok=True)
 
-        print(f"[ElevenLabs] Gerando voz feminina calma (Sarah / {MODEL_ID}) para {slug}...")
+        print(f"[ElevenLabs] Gerando voz pura {VOICE_NAME} ({VOICE_ID} / {MODEL_ID}) para {slug}...", flush=True)
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
             scenes = []
@@ -335,44 +260,50 @@ def main() -> None:
                 labels.append(f"[a{idx}]")
                 cursor += s_dur
 
-            fc.append(
-                f"{''.join(labels)}concat=n={len(info['cenas'])}:v=0:a=1,"
-                f"asetrate=44100*0.955,aresample=44100,atempo=1.0471,"
-                f"equalizer=f=3000:t=q:w=1.6:g=-3.5,highshelf=f=4500:g=-4.0,"
-                f"loudnorm=I=-21:TP=-2.0:LRA=9[afinal]"
-            )
+            # Audio puro do ElevenLabs — sem pitch-shift, sem corte de agudos e sem eco de sala;
+            # apenas normalizacao limpa para -17 LUFS (true peak -1.5 dBTP)
+            fc.append(f"{''.join(labels)}concat=n={len(info['cenas'])}:v=0:a=1,loudnorm=I=-17:TP=-1.5:LRA=9[afinal]")
             cmd = [ffmpeg, "-y", *inputs, "-filter_complex", ";".join(fc), "-map", "[afinal]", "-c:a", "libmp3lame", "-b:a", "192k", str(out_mp3)]
             subprocess.run(cmd, check=True, capture_output=True)
 
         total = round(probe_dur(out_mp3), 3)
-        all_meta[slug] = {"titulo": info["titulo"], "voice": "ElevenLabs Sarah (eleven_v4)", "total_duration": total, "audio": out_mp3.name, "scenes": scenes}
-        print(f"[ElevenLabs] {slug}: {total:.2f}s pronto!")
+        all_meta[slug] = {
+            "titulo": info["titulo"],
+            "voice": f"ElevenLabs {VOICE_NAME} ({VOICE_ID} / {MODEL_ID}, puro -17 LUFS)",
+            "total_duration": total,
+            "audio": out_mp3.name,
+            "scenes": scenes,
+        }
+        print(f"[ElevenLabs] {slug}: {total:.2f}s pronto!", flush=True)
 
-        # Anima cada cena com movimentos neutros suaves (sem imagem estatica!)
+        # Preserva os clipes visuais existentes intactos, ajustando apenas trim/speed suave para bater com a narracao
         video_clips = []
-        for idx, sc in enumerate(scenes):
+        for sc in scenes:
             cid = sc["id"]
-            dur = float(sc["scene_dur"])
-            img_png = IMG_DIR / f"{cid}.png"
-            out_mp4 = cenas_dir / f"{cid}.mp4"
-            print(f"[Anim] Renderizando movimento neutro suave para {cid} ({dur:.2f}s)...")
-            render_animated_scene(img_png, out_mp4, dur, motion_idx=p_idx * 4 + idx)
+            s_dur = float(sc["scene_dur"])
+            clip_path = cenas_dir / f"{cid}.mp4"
+            clip_dur = probe_dur(clip_path)
+            if s_dur <= clip_dur:
+                end_t = round(s_dur, 3)
+                spd = 1.0
+            else:
+                end_t = round(clip_dur, 3)
+                spd = round(max(0.5, clip_dur / s_dur), 4)
             video_clips.append(
                 {
                     "folder": "projetos",
                     "video": f"assets/cenas_{slug}/{cid}.mp4",
-                    "duration": dur,
+                    "duration": round(clip_dur, 3),
                     "start": 0.0,
-                    "end": dur,
-                    "speed": 1.0,
+                    "end": end_t,
+                    "speed": spd,
                     "volume": 0.0,
                     "keyframes": [],
                 }
             )
 
         out_ass = BASE_DIR / "exportação" / f"{slug}.ass"
-        print(f"[Whisper] Sincronizando legendas infantis para {slug}...")
-        gerar_legendas_infantis(w_model, out_mp3, out_ass)
+        gerar_legendas_alinhadas(scenes, out_ass)
 
         proj = {
             "version": 1,
@@ -381,7 +312,7 @@ def main() -> None:
                 "formato": "vertical",
                 "width": 1080,
                 "height": 1920,
-                "fps": 30,
+                "fps": 24,
                 "progress_bar": False,
                 "fade": False,
             },
@@ -390,7 +321,7 @@ def main() -> None:
                 "overlays": [],
                 "audio": [
                     {
-                        "label": f"ElevenLabs Sarah Calma ({info['titulo']})",
+                        "label": f"ElevenLabs {VOICE_NAME} ({info['titulo']})",
                         "folder": "projetos",
                         "file": f"assets/{out_mp3.name}",
                         "t_start": 0.0,
@@ -407,11 +338,11 @@ def main() -> None:
         proj_path = BASE_DIR / "projetos" / f"{slug}.edproj.json"
         proj_path.write_text(json.dumps(proj, ensure_ascii=False, indent=2), encoding="utf-8")
 
-        print(f"[Projeto] Exportando exportacao/{slug}.mp4 ...")
+        print(f"[Projeto] Re-exportando exportacao/{slug}.mp4 (visuais preservados + ElevenLabs {VOICE_NAME})...", flush=True)
         subprocess.run([sys.executable, str(RENDER_PROJ_SCRIPT), str(proj_path)], check=True)
 
     TIMINGS_FILE.write_text(json.dumps(all_meta, ensure_ascii=False, indent=2), encoding="utf-8")
-    print("[OK] TODAS AS 4 PARTES ATUALIZADAS COM ELEVENLABS SARAH + ANIMACOES NEUTRAS!")
+    print(f"[OK] TODAS AS 4 PARTES RESTAURADAS COM ELEVENLABS {VOICE_NAME} ({VOICE_ID}) PURO (-17 LUFS)!", flush=True)
 
 
 if __name__ == "__main__":

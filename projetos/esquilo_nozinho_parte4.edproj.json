@@ -14,9 +14,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte4/p4_c1.mp4",
-        "duration": 20.118,
+        "duration": 20.125,
         "start": 0.0,
-        "end": 20.118,
+        "end": 17.94,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -24,9 +24,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte4/p4_c2.mp4",
-        "duration": 18.502,
+        "duration": 18.5,
         "start": 0.0,
-        "end": 18.502,
+        "end": 16.18,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -34,9 +34,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte4/p4_c3.mp4",
-        "duration": 21.698,
+        "duration": 21.708,
         "start": 0.0,
-        "end": 21.698,
+        "end": 18.98,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -44,9 +44,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte4/p4_c4.mp4",
-        "duration": 23.31,
+        "duration": 23.292,
         "start": 0.0,
-        "end": 23.31,
+        "end": 18.18,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -55,11 +55,11 @@
     "overlays": [],
     "audio": [
       {
-        "label": "Voz Natural PT-BR (A História do Esquilo Nozinho — Parte 4 (Final))",
+        "label": "ElevenLabs Bella (A História do Esquilo Nozinho — Parte 4 (Final))",
         "folder": "projetos",
         "file": "assets/esquilo_nozinho_parte4_narracao.mp3",
         "t_start": 0.0,
-        "duration": 83.607,
+        "duration": 71.28,
         "volume": 1.0
       }
     ],

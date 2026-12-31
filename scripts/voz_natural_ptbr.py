@@ -25,20 +25,28 @@ import edge_tts
 PERFIS = {
     "infantil_calma": {
         "voice": "pt-BR-FranciscaNeural",
-        "rate": "-2%",
+        "rate": "-3%",
         "pitch": "+0Hz",
         "pause_comma": 0.16,
-        "pause_period": 0.42,
-        "pause_ellipsis": 0.56,
+        "pause_period": 0.40,
+        "pause_ellipsis": 0.54,
         "eq_chain": (
-            "asetrate=44100*0.955,aresample=44100,atempo=1.0471,"
-            "highpass=f=65,"
-            "equalizer=f=215:t=q:w=1.2:g=2.5,"
-            "equalizer=f=3000:t=q:w=1.6:g=-3.5,"
-            "highshelf=f=4500:g=-4.0,"
-            "acompressor=threshold=-22dB:ratio=2.0:attack=16:release=140:makeup=1.0,"
-            "aecho=0.88:0.92:18|32:0.04|0.02,"
-            "loudnorm=I=-21:TP=-2.0:LRA=9"
+            "highpass=f=70,"
+            "equalizer=f=200:t=q:w=1.2:g=1.2,"
+            "equalizer=f=6500:t=q:w=2.0:g=-1.2"
+        ),
+    },
+    "infantil_thalita": {
+        "voice": "pt-BR-ThalitaMultilingualNeural",
+        "rate": "-3%",
+        "pitch": "+0Hz",
+        "pause_comma": 0.16,
+        "pause_period": 0.40,
+        "pause_ellipsis": 0.54,
+        "eq_chain": (
+            "highpass=f=70,"
+            "equalizer=f=200:t=q:w=1.2:g=1.2,"
+            "equalizer=f=6500:t=q:w=2.0:g=-1.2"
         ),
     },
     "explicativo": {
@@ -223,7 +231,7 @@ async def gerar_narracao_natural_ptbr(
         fc.append(
             f"{''.join(labels)}concat=n={len(clauses)}:v=0:a=1,"
             f"{cfg['eq_chain']},"
-            f"loudnorm=I=-16:TP=-1.5:LRA=9[afinal]"
+            f"loudnorm=I=-17:TP=-1.5:LRA=9[afinal]"
         )
 
         cmd = [

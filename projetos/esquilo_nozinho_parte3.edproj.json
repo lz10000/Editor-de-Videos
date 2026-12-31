@@ -14,9 +14,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte3/p3_c1.mp4",
-        "duration": 25.414,
+        "duration": 25.417,
         "start": 0.0,
-        "end": 25.414,
+        "end": 20.66,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -24,9 +24,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte3/p3_c2.mp4",
-        "duration": 21.062,
+        "duration": 21.042,
         "start": 0.0,
-        "end": 21.062,
+        "end": 16.58,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -34,9 +34,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte3/p3_c3.mp4",
-        "duration": 18.274,
+        "duration": 18.292,
         "start": 0.0,
-        "end": 18.274,
+        "end": 16.98,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -44,9 +44,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte3/p3_c4.mp4",
-        "duration": 19.966,
+        "duration": 19.958,
         "start": 0.0,
-        "end": 19.966,
+        "end": 17.78,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -55,11 +55,11 @@
     "overlays": [],
     "audio": [
       {
-        "label": "Voz Natural PT-BR (A História do Esquilo Nozinho — Parte 3)",
+        "label": "ElevenLabs Bella (A História do Esquilo Nozinho — Parte 3)",
         "folder": "projetos",
         "file": "assets/esquilo_nozinho_parte3_narracao.mp3",
         "t_start": 0.0,
-        "duration": 84.695,
+        "duration": 72.0,
         "volume": 1.0
       }
     ],

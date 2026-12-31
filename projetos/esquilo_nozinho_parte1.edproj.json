@@ -14,9 +14,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte1/p1_c1.mp4",
-        "duration": 26.466,
+        "duration": 26.458,
         "start": 0.0,
-        "end": 26.466,
+        "end": 23.86,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -26,7 +26,7 @@
         "video": "assets/cenas_esquilo_nozinho_parte1/p1_c2.mp4",
         "duration": 20.458,
         "start": 0.0,
-        "end": 20.458,
+        "end": 19.14,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -34,9 +34,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte1/p1_c3.mp4",
-        "duration": 17.846,
+        "duration": 17.833,
         "start": 0.0,
-        "end": 17.846,
+        "end": 16.18,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -44,9 +44,9 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte1/p1_c4.mp4",
-        "duration": 25.742,
+        "duration": 25.75,
         "start": 0.0,
-        "end": 25.742,
+        "end": 20.26,
         "speed": 1.0,
         "volume": 0.0,
         "keyframes": []
@@ -55,11 +55,11 @@
     "overlays": [],
     "audio": [
       {
-        "label": "Voz Natural PT-BR (A História do Esquilo Nozinho — Parte 1)",
+        "label": "ElevenLabs Bella (A História do Esquilo Nozinho — Parte 1)",
         "folder": "projetos",
         "file": "assets/esquilo_nozinho_parte1_narracao.mp3",
         "t_start": 0.0,
-        "duration": 90.491,
+        "duration": 79.44,
         "volume": 1.0
       }
     ],

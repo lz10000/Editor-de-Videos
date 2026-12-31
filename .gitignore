@@ -5,6 +5,7 @@
 .venv-sadtalker/
 .venv-ditto/
 .venv-avatar/
+.venv-depth/
 venv/
 node_modules/
 __pycache__/
@@ -32,6 +33,7 @@ SadTalker/
 ditto-talkinghead/
 GaussianTalker/
 rembg/
+Depth-Anything-V2/
 
 # Midias pesadas (mantem apenas .gitkeep, projetos .edproj.json e arquivos de texto/briefing)
 projetos/assets/*
