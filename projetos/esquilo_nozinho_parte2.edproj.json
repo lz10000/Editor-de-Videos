@@ -5,7 +5,7 @@
     "formato": "vertical",
     "width": 1080,
     "height": 1920,
-    "fps": 24,
+    "fps": 30,
     "progress_bar": false,
     "fade": false
   },
@@ -14,7 +14,7 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte2/p2_c1.mp4",
-        "duration": 25.833,
+        "duration": 22.9,
         "start": 0.0,
         "end": 22.9,
         "speed": 1.0,
@@ -24,7 +24,7 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte2/p2_c2.mp4",
-        "duration": 21.167,
+        "duration": 19.46,
         "start": 0.0,
         "end": 19.46,
         "speed": 1.0,
@@ -34,7 +34,7 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte2/p2_c3.mp4",
-        "duration": 16.542,
+        "duration": 14.98,
         "start": 0.0,
         "end": 14.98,
         "speed": 1.0,
@@ -44,7 +44,7 @@
       {
         "folder": "projetos",
         "video": "assets/cenas_esquilo_nozinho_parte2/p2_c4.mp4",
-        "duration": 20.583,
+        "duration": 17.46,
         "start": 0.0,
         "end": 17.46,
         "speed": 1.0,

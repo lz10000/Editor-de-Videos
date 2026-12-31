@@ -43,13 +43,14 @@ from scripts.voz_natural_ptbr import gerar_narracao_natural_ptbr, probe_duration
 ASSETS_DIR = BASE_DIR / "projetos" / "assets"
 IMG_DIR = ASSETS_DIR / "img_esquilo_nozinho"
 CUTOUTS_DIR = ASSETS_DIR / "cutouts_esquilo_nozinho"
+DEPTH_DIR = ASSETS_DIR / "depth_esquilo_nozinho"
 TIMINGS_FILE = ASSETS_DIR / "esquilo_nozinho_timings.json"
 RENDER_PROJ_SCRIPT = BASE_DIR / "scripts" / "renderizar_projeto.py"
 
-FPS = 24
-STEP_FPS = 6  # Cadencia classica de stop-motion infantil com recorte de papel!
+FPS = 30
+STEP_FPS = 3.0  # Cadencia calma de stop-motion (~0.33s por pose) enquanto camera roda fluida a 30 FPS!
 W, H = 1080, 1920
-WW, WH = 540, 960  # Resolucao de trabalho otimizada (~2x mais rapido) com upscale Lanczos 1080x1920
+WW, WH = 540, 960  # Resolucao de trabalho otimizada com upscale Lanczos 1080x1920
 
 PARTES = {
     "esquilo_nozinho_parte1": {
@@ -475,69 +476,64 @@ def apply_owl_blink(arr: np.ndarray, eyes: list[tuple[float, float, float, float
 
 def stopmotion_pose(step_idx: int, style: str) -> tuple[float, float, float, float]:
     """
-    Retorna (angle_deg, dx_px, dy_px, scale) em cadencia stop-motion infantil (6 FPS),
-    como uma crianca segurando e brincando com um recorte de papel sobre o livro!
+    Retorna (angle_deg, dx_px, dy_px, scale) em cadencia calma de stop-motion (~3.0 FPS),
+    com balanco delicado e natural: rotacao entre -1.8° e +1.8°, deslocamento vertical de 2 a 5 px.
     """
     if style == "happy_hop":
-        # Sequencia de pulinhos animados e inclinacoes de papel (ciclo de 8 poses)
         poses = [
-            (-5.5, -5,   0, 1.00),
-            ( 0.0,  0, -14, 1.03),
-            ( 6.0,  6,  -4, 1.01),
-            ( 2.5,  3, -18, 1.04),
-            (-4.5, -4,  -2, 1.00),
-            (-7.0, -7, -12, 1.02),
-            ( 4.0,  4,   0, 0.99),
-            ( 7.0,  6, -15, 1.03),
+            (-1.6, -1.5,  0.0, 1.000),
+            ( 0.0,  0.0, -4.0, 1.008),
+            ( 1.7,  1.5, -1.5, 1.004),
+            ( 0.8,  1.0, -5.0, 1.010),
+            (-1.4, -1.2, -0.5, 1.000),
+            (-1.8, -1.6, -3.5, 1.006),
+            ( 1.2,  1.2,  0.0, 0.998),
+            ( 1.8,  1.5, -4.5, 1.008),
         ]
     elif style == "raft_bob":
-        # Balanco de barquinho de papel na agua
         poses = [
-            (-4.0, -6,  0, 1.00),
-            (-2.0, -3, -5, 1.01),
-            ( 2.5,  2, -2, 1.00),
-            ( 4.5,  6,  2, 1.00),
-            ( 2.0,  3, -4, 1.01),
-            (-2.5, -3,  1, 1.00),
+            (-1.5, -1.8,  0.0, 1.000),
+            (-0.7, -0.8, -2.5, 1.004),
+            ( 0.9,  0.8, -1.0, 1.000),
+            ( 1.6,  1.8,  1.0, 1.000),
+            ( 0.8,  0.9, -2.0, 1.004),
+            (-1.0, -1.0,  0.5, 1.000),
         ]
     elif style == "bow_play":
-        # Reverencia educada de bonequinho de papel
         poses = [
-            ( 0.0,  0,  0, 1.00),
-            (-4.5, -3,  3, 1.00),
-            (-8.5, -5,  6, 0.99),
-            (-4.5, -3,  2, 1.00),
-            ( 2.0,  2, -5, 1.02),
-            ( 4.0,  3, -2, 1.01),
+            ( 0.0,  0.0,  0.0, 1.000),
+            (-1.2, -1.0,  1.5, 1.000),
+            (-1.8, -1.5,  2.5, 0.998),
+            (-1.0, -0.8,  1.0, 1.000),
+            ( 0.8,  0.8, -2.5, 1.006),
+            ( 1.4,  1.2, -1.5, 1.004),
         ]
     elif style == "bow_play_alt":
         poses = [
-            ( 3.0,  2, -3, 1.01),
-            ( 0.0,  0,  0, 1.00),
-            ( 5.5,  4,  4, 0.99),
-            ( 8.0,  5,  6, 0.99),
-            ( 3.5,  2,  2, 1.00),
-            (-2.5, -2, -5, 1.02),
+            ( 1.0,  0.8, -2.0, 1.004),
+            ( 0.0,  0.0,  0.0, 1.000),
+            ( 1.4,  1.2,  1.5, 0.998),
+            ( 1.8,  1.5,  2.5, 0.998),
+            ( 1.0,  0.8,  1.0, 1.000),
+            (-1.0, -0.8, -2.5, 1.006),
         ]
     elif style == "peek_play":
-        # Espiando curioso na fechadura
         poses = [
-            (-3.0, -4,  0, 1.00),
-            (-6.5, -9, -3, 1.02),
-            (-5.0, -7,  0, 1.01),
-            ( 1.5,  2, -6, 1.01),
-            ( 4.5,  5, -2, 1.00),
-            (-2.0, -3, -4, 1.01),
+            (-1.0, -1.2,  0.0, 1.000),
+            (-1.8, -2.0, -2.0, 1.006),
+            (-1.2, -1.4,  0.0, 1.003),
+            ( 0.8,  0.8, -3.0, 1.005),
+            ( 1.5,  1.4, -1.5, 1.002),
+            (-0.6, -0.8, -2.0, 1.004),
         ]
     else:  # gentle_play
-        # Balanco fofo e brincalhao no galho ou toco
         poses = [
-            (-4.5, -4,  0, 1.00),
-            (-1.5, -1, -8, 1.02),
-            ( 4.5,  4, -2, 1.01),
-            ( 2.0,  2, -9, 1.02),
-            (-3.0, -3,  1, 0.99),
-            ( 5.0,  5, -5, 1.01),
+            (-1.4, -1.2,  0.0, 1.000),
+            (-0.5, -0.4, -3.0, 1.005),
+            ( 1.5,  1.2, -1.0, 1.003),
+            ( 0.7,  0.6, -4.0, 1.007),
+            (-1.1, -1.0,  0.5, 0.998),
+            ( 1.7,  1.4, -2.5, 1.004),
         ]
     return poses[step_idx % len(poses)]
 
@@ -567,9 +563,26 @@ def render_stopmotion_scene(cid: str, dur: float, motion_idx: int) -> None:
     bg_im = Image.open(CUTOUTS_DIR / meta["bg"]).convert("RGB")
     bg_arr = np.asarray(bg_im, dtype=np.uint8)
 
+    # Carrega mapa de profundidade 2.5D do Depth-Anything-V2 (para sensacao sutil de eixo Z!)
+    depth_path = DEPTH_DIR / f"{cid}_depth.png"
+    if depth_path.exists():
+        d_im = Image.open(depth_path).convert("L")
+        sw_d, sh_d = d_im.size
+        sc_d = max(WW / sw_d, WH / sh_d)
+        nw_d, nh_d = int(round(sw_d * sc_d)), int(round(sh_d * sc_d))
+        d_im = d_im.resize((nw_d, nh_d), Image.Resampling.BILINEAR)
+        d_im = d_im.crop(((nw_d - WW) // 2, (nh_d - WH) // 2, (nw_d - WW) // 2 + WW, (nh_d - WH) // 2 + WH))
+        depth_map = np.asarray(d_im, dtype=np.float32) / 255.0
+    else:
+        depth_map = np.linspace(0.2, 0.9, WH, dtype=np.float32)[:, None] * np.ones((1, WW), dtype=np.float32)
+
+    yy_base, xx_base = np.mgrid[0:WH, 0:WW].astype(np.float32)
+
     cutout_objs = []
     for cm in meta.get("cutouts", []):
         cim = Image.open(CUTOUTS_DIR / cm["file"]).convert("RGBA")
+        cy_d = min(WH - 1, max(0, cm["y"] + cm["h"] // 2))
+        cx_d = min(WW - 1, max(0, cm["x"] + cm["w"] // 2))
         cutout_objs.append(
             {
                 "img": cim,
@@ -579,6 +592,7 @@ def render_stopmotion_scene(cid: str, dur: float, motion_idx: int) -> None:
                 "w": cm["w"],
                 "h": cm["h"],
                 "style": cm["style"],
+                "depth": float(depth_map[cy_d, cx_d]),
             }
         )
 
@@ -656,34 +670,57 @@ def render_stopmotion_scene(cid: str, dur: float, motion_idx: int) -> None:
             t = f_idx / float(FPS)
             p = f_idx / float(max(1, total_frames - 1))
 
-            # 1. Camera muito suave sobre a pagina do livro (Ken Burns sutil)
+            # 1. Camera fluida 30 FPS com easing easeInOut (Zoom alternado + Pan X/Y 1.5-2.5% + Profundidade Z 2.5D)
+            ease = 0.5 - 0.5 * math.cos(math.pi * p)
             mode = motion_idx % 4
+            # Margem minima de zoom 1.035 garante ZERO bordas pretas com pan + parallax 2.5D
             if mode == 0:
-                zoom = 1.015 + 0.045 * p
-                pan_x = 6.0 * math.sin(t * 0.4)
-                pan_y = 8.0 * (1.0 - p) - 6.0 * p
+                # Zoom-in suave (1.035 -> 1.105) + pan direita-cima
+                zoom = 1.035 + 0.070 * ease
+                pan_x = -0.018 * WW + 0.036 * WW * ease
+                pan_y = 0.016 * WH - 0.032 * WH * ease
+                z_par_x = 5.5 * (ease - 0.5) * 2.0
+                z_par_y = -3.0 * (ease - 0.5) * 2.0
             elif mode == 1:
-                zoom = 1.045 + 0.01 * math.sin(t * 0.6)
-                pan_x = -12.0 * (1.0 - p) + 12.0 * p
-                pan_y = 5.0 * math.sin(t * 0.45)
+                # Zoom-out suave (1.105 -> 1.035) + pan esquerda-baixo
+                zoom = 1.105 - 0.070 * ease
+                pan_x = 0.020 * WW - 0.040 * WW * ease
+                pan_y = -0.015 * WH + 0.030 * WH * ease
+                z_par_x = -5.5 * (ease - 0.5) * 2.0
+                z_par_y = 3.0 * (ease - 0.5) * 2.0
             elif mode == 2:
-                zoom = 1.06 - 0.045 * p
-                pan_x = -6.0 * math.sin(t * 0.4)
-                pan_y = -8.0 * (1.0 - p) + 8.0 * p
+                # Zoom-in suave (1.035 -> 1.105) + pan esquerda-cima
+                zoom = 1.035 + 0.070 * ease
+                pan_x = 0.017 * WW - 0.034 * WW * ease
+                pan_y = 0.018 * WH - 0.036 * WH * ease
+                z_par_x = -5.0 * (ease - 0.5) * 2.0
+                z_par_y = -3.2 * (ease - 0.5) * 2.0
             else:
-                zoom = 1.02 + 0.04 * p
-                pan_x = 11.0 * (1.0 - p) - 11.0 * p
-                pan_y = -5.0 * math.sin(t * 0.45)
+                # Zoom-out suave (1.105 -> 1.035) + pan direita-baixo
+                zoom = 1.105 - 0.070 * ease
+                pan_x = -0.019 * WW + 0.038 * WW * ease
+                pan_y = -0.016 * WH + 0.032 * WH * ease
+                z_par_x = 5.0 * (ease - 0.5) * 2.0
+                z_par_y = 3.0 * (ease - 0.5) * 2.0
 
-            # Aplica zoom/pan rapido no fundo via OpenCV warpAffine
-            M = np.array(
-                [
-                    [zoom, 0.0, WW * 0.5 * (1.0 - zoom) - pan_x * zoom],
-                    [0.0, zoom, WH * 0.5 * (1.0 - zoom) - pan_y * zoom],
-                ],
-                dtype=np.float32,
+            # Garante pan dentro da folga do zoom (nunca deixa borda preta!)
+            max_px = max(0.0, WW * (1.0 - 1.0 / zoom) * 0.48)
+            max_py = max(0.0, WH * (1.0 - 1.0 / zoom) * 0.48)
+            pan_x = max(-max_px, min(max_px, pan_x))
+            pan_y = max(-max_py, min(max_py, pan_y))
+
+            # Parallax 2.5D sutil no eixo Z usando mapa de profundidade do Depth-Anything-V2
+            shift_x = (depth_map - 0.40) * z_par_x
+            shift_y = (depth_map - 0.40) * z_par_y
+            map_x = (xx_base - WW * 0.5) / zoom + WW * 0.5 + pan_x - shift_x
+            map_y = (yy_base - WH * 0.5) / zoom + WH * 0.5 + pan_y - shift_y
+            frame_arr = cv2.remap(
+                bg_arr,
+                map_x.astype(np.float32),
+                map_y.astype(np.float32),
+                interpolation=cv2.INTER_LINEAR,
+                borderMode=cv2.BORDER_REFLECT,
             )
-            frame_arr = cv2.warpAffine(bg_arr, M, (WW, WH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
 
             # 2. Coruja piscando os olhos suavemente
             if owl_eyes:
@@ -702,15 +739,17 @@ def render_stopmotion_scene(cid: str, dur: float, motion_idx: int) -> None:
 
             frame_im = Image.fromarray(frame_arr, mode="RGB")
 
-            # 3. PERSONAGEM EM RECORTE DE PAPEL + STOP-MOTION (6 FPS!)
+            # 3. PERSONAGEM EM RECORTE DE PAPEL + STOP-MOTION CALMO (~3.0 FPS) + PARALLAX Z 2.5D!
             step_idx = int(t * STEP_FPS)
             for c_i, co in enumerate(cutout_objs):
                 ang, dx_s, dy_s, sc = stopmotion_pose(step_idx, co["style"])
-                # Projeta centro/base do recorte pela transformacao da camera
+                # Projeta centro/base do recorte acompanhando a camera 30 FPS + profundidade Z 2.5D
+                c_z_x = (co["depth"] - 0.40) * z_par_x
+                c_z_y = (co["depth"] - 0.40) * z_par_y
                 cx_orig = co["x"] + co["w"] * 0.5
                 cy_orig = co["y"] + co["h"] * 0.5
-                cx_cam = (cx_orig - WW * 0.5 - pan_x) * zoom + WW * 0.5 + dx_s
-                cy_cam = (cy_orig - WH * 0.5 - pan_y) * zoom + WH * 0.5 + dy_s
+                cx_cam = (cx_orig - WW * 0.5 - pan_x) * zoom + WW * 0.5 + c_z_x + dx_s
+                cy_cam = (cy_orig - WH * 0.5 - pan_y) * zoom + WH * 0.5 + c_z_y + dy_s
 
                 cache_key = (c_i, step_idx % 8)
                 if cache_key not in pose_cache:
@@ -877,15 +916,22 @@ async def main_async() -> None:
     if not ffmpeg:
         raise RuntimeError("FFmpeg nao encontrado.")
 
-    # Etapa 1: Prepara todos os 16 recortes de papel + fundos inpainted com rembg (uma unica sessao ONNX!)
-    print("[rembg] Carregando modelo isnet-general-use para isolar os personagens em recorte de papel...", flush=True)
-    session = new_session("isnet-general-use")
-    for slug, info in PARTES.items():
-        for cid, _ in info["cenas"]:
-            print(f"  [rembg] Isolando personagem + reconstruindo fundo em {cid}...", flush=True)
+    # Etapa 1: Preserva todas as mascaras de recorte ja existentes (so roda rembg se faltar alguma)
+    missing_cids = [
+        cid
+        for info in PARTES.values()
+        for cid, _ in info["cenas"]
+        if not ((CUTOUTS_DIR / f"{cid}_meta.json").exists() and (CUTOUTS_DIR / f"{cid}_bg.png").exists())
+    ]
+    if missing_cids:
+        print(f"[rembg] Gerando apenas recortes faltantes: {missing_cids}...", flush=True)
+        session = new_session("isnet-general-use")
+        for cid in missing_cids:
             prepare_paper_cutouts_for_scene(cid, IMG_DIR / f"{cid}.png", session)
+    else:
+        print("[rembg] Todos os 16 recortes ja estao prontos e validados em cache — preservando 100%!", flush=True)
 
-    # Carrega timings existentes se ja houver audio suavizado pronto (reaproveita narracao sem regerar)
+    # Carrega timings existentes (preserva 100% o audio atual ElevenLabs Bella e suas duracoes exatas!)
     existing_meta = {}
     if TIMINGS_FILE.exists():
         try:
@@ -893,67 +939,20 @@ async def main_async() -> None:
         except Exception:
             existing_meta = {}
 
-    pause = 0.45
-    all_meta = {}
-
     for p_idx, (slug, info) in enumerate(PARTES.items()):
         out_mp3 = ASSETS_DIR / f"{slug}_narracao.mp3"
         cenas_dir = ASSETS_DIR / f"cenas_{slug}"
         cenas_dir.mkdir(parents=True, exist_ok=True)
+        proj_path = BASE_DIR / "projetos" / f"{slug}.edproj.json"
 
-        if out_mp3.exists() and slug in existing_meta and existing_meta[slug].get("scenes"):
-            scenes = existing_meta[slug]["scenes"]
-            total = round(probe_duration(out_mp3), 3)
-            print(f"[Audio] Reaproveitando narracao suavizada existente de {slug} ({total:.2f}s)!", flush=True)
-        else:
-            print(f"[Voz Natural PT-BR] Gerando narracao natural (skill voz-natural-ptbr) para {slug}...", flush=True)
-            with tempfile.TemporaryDirectory() as td:
-                tmp = Path(td)
-                scenes = []
-                cursor = 0.0
-                inputs = []
-                fc = []
-                labels = []
+        if not (out_mp3.exists() and slug in existing_meta and existing_meta[slug].get("scenes")):
+            raise RuntimeError(f"Audio ou timings ausentes para {slug} — preservacao obrigatoria impediu sobrescrita!")
 
-                for idx, (cid, texto) in enumerate(info["cenas"]):
-                    mp3 = tmp / f"{cid}.mp3"
-                    dur = await gerar_narracao_natural_ptbr(texto, mp3, perfil="infantil_calma")
-                    s_dur = round(dur + pause, 3)
-                    scenes.append(
-                        {
-                            "id": cid,
-                            "texto": texto,
-                            "speech_dur": round(dur, 3),
-                            "scene_dur": s_dur,
-                            "t_start": round(cursor, 3),
-                            "t_end": round(cursor + s_dur, 3),
-                        }
-                    )
-                    inputs.extend(["-i", str(mp3)])
-                    fc.append(
-                        f"[{idx}:a]apad=whole_dur={s_dur:.3f},atrim=duration={s_dur:.3f},"
-                        f"asetpts=PTS-STARTPTS,aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[a{idx}]"
-                    )
-                    labels.append(f"[a{idx}]")
-                    cursor += s_dur
+        scenes = existing_meta[slug]["scenes"]
+        total = round(probe_duration(out_mp3), 3)
+        print(f"[Audio] Preservando 100% audio ElevenLabs existente de {slug} ({total:.2f}s)!", flush=True)
 
-                fc.append(f"{''.join(labels)}concat=n={len(info['cenas'])}:v=0:a=1[afinal]")
-                cmd = [ffmpeg, "-y", *inputs, "-filter_complex", ";".join(fc), "-map", "[afinal]", "-c:a", "libmp3lame", "-b:a", "192k", str(out_mp3)]
-                subprocess.run(cmd, check=True, capture_output=True)
-
-            total = round(probe_duration(out_mp3), 3)
-            print(f"[Voz Natural PT-BR] {slug}: {total:.2f}s pronto!", flush=True)
-
-        all_meta[slug] = {
-            "titulo": info["titulo"],
-            "voice": "Voz Natural PT-BR (infantil_calma, tom suave)",
-            "animation": "Paper-cutout Stop-Motion (6 FPS, membros inteiros) + Folhas Vibrantes + Coruja Piscando",
-            "total_duration": total,
-            "audio": out_mp3.name,
-            "scenes": scenes,
-        }
-
-        # Renderiza as 4 cenas da parte em paralelo (4 nucleos)
+        # Renderiza as 4 cenas da parte em paralelo (4 nucleos) com camera 30 FPS (X/Y/Z) + stop-motion ~3 FPS
         tasks = [(sc["id"], float(sc["scene_dur"]), p_idx * 4 + idx) for idx, sc in enumerate(scenes)]
         video_clips = [
             {
@@ -968,51 +967,23 @@ async def main_async() -> None:
             }
             for sc in scenes
         ]
-        print(f"[Stop-Motion] Renderizando 4 cenas de {slug} em paralelo (recorte de papel + folhas + coruja)...", flush=True)
+        print(f"[Render 30fps] Renderizando 4 cenas de {slug} em paralelo (camera X/Y/Z + stop-motion 3 FPS)...", flush=True)
         with ProcessPoolExecutor(max_workers=4) as ex:
             list(ex.map(_render_worker, tasks))
 
-        out_ass = BASE_DIR / "exportação" / f"{slug}.ass"
-        gerar_legendas_alinhadas(scenes, out_ass)
-
-        proj = {
-            "version": 1,
-            "meta": {
-                "name": slug,
-                "formato": "vertical",
-                "width": 1080,
-                "height": 1920,
-                "fps": FPS,
-                "progress_bar": False,
-                "fade": False,
-            },
-            "tracks": {
-                "video": video_clips,
-                "overlays": [],
-                "audio": [
-                    {
-                        "label": f"Voz Natural PT-BR ({info['titulo']})",
-                        "folder": "projetos",
-                        "file": f"assets/{out_mp3.name}",
-                        "t_start": 0.0,
-                        "duration": total,
-                        "volume": 1.0,
-                    }
-                ],
-                "subtitles": {
-                    "folder": "exportacao",
-                    "file": f"{slug}.ass",
-                },
-            },
-        }
-        proj_path = BASE_DIR / "projetos" / f"{slug}.edproj.json"
+        # Preserva intactas as faixas audio (ElevenLabs Bella) e subtitles (.ass) do .edproj.json existente!
+        if proj_path.exists():
+            proj = json.loads(proj_path.read_text(encoding="utf-8-sig"))
+        else:
+            proj = {"version": 1, "meta": {"name": slug, "formato": "vertical", "width": 1080, "height": 1920}, "tracks": {}}
+        proj.setdefault("meta", {})["fps"] = FPS
+        proj.setdefault("tracks", {})["video"] = video_clips
         proj_path.write_text(json.dumps(proj, ensure_ascii=False, indent=2), encoding="utf-8")
 
         print(f"[Projeto] Exportando exportacao/{slug}.mp4 ...", flush=True)
         subprocess.run([sys.executable, str(RENDER_PROJ_SCRIPT), str(proj_path)], check=True)
 
-    TIMINGS_FILE.write_text(json.dumps(all_meta, ensure_ascii=False, indent=2), encoding="utf-8")
-    print("[OK] TODAS AS 4 PARTES PRONTAS: VOZ NATURAL PT-BR + STOP-MOTION RECORTE DE PAPEL!", flush=True)
+    print("[OK] TODAS AS 4 PARTES RE-RENDERIZADAS: STOP-MOTION ~3 FPS + CAMERA 30 FPS (X, Y, Z) + AUDIO ELEVENLABS INTACTO!", flush=True)
 
 
 if __name__ == "__main__":
