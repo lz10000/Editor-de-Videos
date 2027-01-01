@@ -80,8 +80,8 @@ CUT_SPECS: list[tuple[float, float, str, float, float, float, float, float]] = [
     (3499.5, 2.6, "crop", 0.50, 1.00, 1.07, 0.0, 0.0),
     (3512.5, 2.8, "blur_bg", 0.50, 1.00, 1.07, 0.0, 0.0),
     # Grande sorriso de Harry encantado com seu novo mundo!
-    (3525.0, 2.8, "crop", 0.55, 1.00, 1.08, 0.0, 0.0),
-    (3528.0, 2.9, "crop", 0.55, 1.06, 1.00, 1.0, -1.0),
+    (3523.5, 2.8, "crop", 0.55, 1.00, 1.08, 0.0, 0.0),
+    (3520.5, 2.9, "blur_bg", 0.50, 1.00, 1.06, 0.0, 0.0),
 ]
 
 _PATH_OK = False
