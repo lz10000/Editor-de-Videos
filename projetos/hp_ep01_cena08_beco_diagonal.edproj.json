@@ -1,0 +1,514 @@
+{
+  "version": 1,
+  "meta": {
+    "name": "hp_ep01_cena08_beco_diagonal",
+    "formato": "vertical",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "progress_bar": false,
+    "fade": false
+  },
+  "tracks": {
+    "video": [
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_01.mp4",
+        "duration": 2.433,
+        "start": 0.0,
+        "end": 2.433,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.433,
+            "scale": 1.07,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_02.mp4",
+        "duration": 2.333,
+        "start": 0.0,
+        "end": 2.333,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.333,
+            "scale": 1.07,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_03.mp4",
+        "duration": 2.333,
+        "start": 0.0,
+        "end": 2.333,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.333,
+            "scale": 1.06,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_04.mp4",
+        "duration": 2.433,
+        "start": 0.0,
+        "end": 2.433,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.05,
+            "x": -1.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.433,
+            "scale": 1.0,
+            "x": 1.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_05.mp4",
+        "duration": 2.333,
+        "start": 0.0,
+        "end": 2.333,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 1.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.333,
+            "scale": 1.07,
+            "x": -1.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_06.mp4",
+        "duration": 2.333,
+        "start": 0.0,
+        "end": 2.333,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.333,
+            "scale": 1.05,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_07.mp4",
+        "duration": 2.433,
+        "start": 0.0,
+        "end": 2.433,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.433,
+            "scale": 1.07,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_08.mp4",
+        "duration": 2.433,
+        "start": 0.0,
+        "end": 2.433,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.05,
+            "x": -1.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.433,
+            "scale": 1.0,
+            "x": 1.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_09.mp4",
+        "duration": 2.333,
+        "start": 0.0,
+        "end": 2.333,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.333,
+            "scale": 1.05,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_10.mp4",
+        "duration": 2.4,
+        "start": 0.0,
+        "end": 2.4,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.4,
+            "scale": 1.08,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_11.mp4",
+        "duration": 2.333,
+        "start": 0.0,
+        "end": 2.333,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.04,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.333,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_12.mp4",
+        "duration": 2.433,
+        "start": 0.0,
+        "end": 2.433,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.433,
+            "scale": 1.07,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_13.mp4",
+        "duration": 2.333,
+        "start": 0.0,
+        "end": 2.333,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 1.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.333,
+            "scale": 1.07,
+            "x": -1.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_14.mp4",
+        "duration": 2.333,
+        "start": 0.0,
+        "end": 2.333,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.05,
+            "x": -1.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.333,
+            "scale": 1.0,
+            "x": 1.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_15.mp4",
+        "duration": 2.5,
+        "start": 0.0,
+        "end": 2.5,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.5,
+            "scale": 1.06,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_16.mp4",
+        "duration": 2.5,
+        "start": 0.0,
+        "end": 2.5,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.5,
+            "scale": 1.07,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_17.mp4",
+        "duration": 2.5,
+        "start": 0.0,
+        "end": 2.5,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.05,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.5,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_18.mp4",
+        "duration": 2.333,
+        "start": 0.0,
+        "end": 2.333,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.333,
+            "scale": 1.07,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_19.mp4",
+        "duration": 2.5,
+        "start": 0.0,
+        "end": 2.5,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.5,
+            "scale": 1.07,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_20.mp4",
+        "duration": 2.5,
+        "start": 0.0,
+        "end": 2.5,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.5,
+            "scale": 1.08,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep01_cena08_beco_diagonal/cut_21.mp4",
+        "duration": 2.567,
+        "start": 0.0,
+        "end": 2.567,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.06,
+            "x": 1.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.567,
+            "scale": 1.0,
+            "x": -1.0,
+            "y": 0.0
+          }
+        ]
+      }
+    ],
+    "overlays": [],
+    "audio": [
+      {
+        "label": "ElevenLabs George (Cena 8 - Beco Diagonal)",
+        "folder": "projetos",
+        "file": "assets/hp_ep01_cena08_beco_diagonal_narracao.mp3",
+        "t_start": 0.0,
+        "duration": 49.84,
+        "volume": 1.0
+      }
+    ],
+    "subtitles": {
+      "folder": "exportacao",
+      "file": "hp_ep01_cena08_beco_diagonal.ass"
+    }
+  }
+}
