@@ -504,6 +504,14 @@
         "t_start": 0.0,
         "duration": 49.84,
         "volume": 1.0
+      },
+      {
+        "label": "Trilha: Hedwig's Theme (60%)",
+        "folder": "brutos",
+        "file": "John Williams - Hedwig's Theme.mp3",
+        "t_start": 0.0,
+        "duration": 50.634,
+        "volume": 0.6
       }
     ],
     "subtitles": {
