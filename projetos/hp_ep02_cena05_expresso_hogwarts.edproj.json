@@ -1,0 +1,522 @@
+{
+  "version": 1,
+  "meta": {
+    "name": "hp_ep02_cena05_expresso_hogwarts",
+    "formato": "vertical",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "progress_bar": false,
+    "fade": false
+  },
+  "tracks": {
+    "video": [
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_01.mp4",
+        "duration": 2.233,
+        "start": 0.0,
+        "end": 2.233,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.233,
+            "scale": 1.08,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_02.mp4",
+        "duration": 2.167,
+        "start": 0.0,
+        "end": 2.167,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.167,
+            "scale": 1.07,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_03.mp4",
+        "duration": 2.167,
+        "start": 0.0,
+        "end": 2.167,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.167,
+            "scale": 1.07,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_04.mp4",
+        "duration": 2.167,
+        "start": 0.0,
+        "end": 2.167,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.05,
+            "x": -1.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.167,
+            "scale": 1.0,
+            "x": 1.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_05.mp4",
+        "duration": 2.167,
+        "start": 0.0,
+        "end": 2.167,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.167,
+            "scale": 1.07,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_06.mp4",
+        "duration": 2.167,
+        "start": 0.0,
+        "end": 2.167,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.05,
+            "x": 1.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.167,
+            "scale": 1.0,
+            "x": -1.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_07.mp4",
+        "duration": 2.167,
+        "start": 0.0,
+        "end": 2.167,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.167,
+            "scale": 1.07,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_08.mp4",
+        "duration": 2.267,
+        "start": 0.0,
+        "end": 2.267,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.267,
+            "scale": 1.08,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_09.mp4",
+        "duration": 2.333,
+        "start": 0.0,
+        "end": 2.333,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.333,
+            "scale": 1.08,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_10.mp4",
+        "duration": 2.2,
+        "start": 0.0,
+        "end": 2.2,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.05,
+            "x": -1.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.2,
+            "scale": 1.0,
+            "x": 1.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_11.mp4",
+        "duration": 2.167,
+        "start": 0.0,
+        "end": 2.167,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.167,
+            "scale": 1.07,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_12.mp4",
+        "duration": 2.166,
+        "start": 0.0,
+        "end": 2.166,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.05,
+            "x": 1.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.166,
+            "scale": 1.0,
+            "x": -1.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_13.mp4",
+        "duration": 2.167,
+        "start": 0.0,
+        "end": 2.167,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.167,
+            "scale": 1.06,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_14.mp4",
+        "duration": 2.233,
+        "start": 0.0,
+        "end": 2.233,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.233,
+            "scale": 1.07,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_15.mp4",
+        "duration": 2.167,
+        "start": 0.0,
+        "end": 2.167,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.05,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.167,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_16.mp4",
+        "duration": 2.233,
+        "start": 0.0,
+        "end": 2.233,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.233,
+            "scale": 1.07,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_17.mp4",
+        "duration": 2.167,
+        "start": 0.0,
+        "end": 2.167,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": -1.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.167,
+            "scale": 1.07,
+            "x": 1.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_18.mp4",
+        "duration": 2.167,
+        "start": 0.0,
+        "end": 2.167,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.05,
+            "x": 1.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.167,
+            "scale": 1.0,
+            "x": -1.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_19.mp4",
+        "duration": 2.167,
+        "start": 0.0,
+        "end": 2.167,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.167,
+            "scale": 1.06,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_20.mp4",
+        "duration": 2.167,
+        "start": 0.0,
+        "end": 2.167,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.167,
+            "scale": 1.06,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      },
+      {
+        "folder": "projetos",
+        "video": "assets/cenas_hp_ep02_cena05_expresso_hogwarts/cut_21.mp4",
+        "duration": 2.333,
+        "start": 0.0,
+        "end": 2.333,
+        "speed": 1.0,
+        "volume": 0.0,
+        "keyframes": [
+          {
+            "t": 0.0,
+            "scale": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "t": 2.333,
+            "scale": 1.08,
+            "x": 0.0,
+            "y": 0.0
+          }
+        ]
+      }
+    ],
+    "overlays": [],
+    "audio": [
+      {
+        "label": "ElevenLabs George (Ep2 Cena 5 - Expresso de Hogwarts)",
+        "folder": "projetos",
+        "file": "assets/hp_ep02_cena05_expresso_hogwarts_narracao.mp3",
+        "t_start": 0.0,
+        "duration": 45.6,
+        "volume": 1.0
+      },
+      {
+        "label": "Trilha: Hedwig's Theme (60%)",
+        "folder": "brutos",
+        "file": "John Williams - Hedwig's Theme.mp3",
+        "t_start": 0.0,
+        "duration": 45.6,
+        "volume": 0.6
+      }
+    ],
+    "subtitles": {
+      "folder": "exportacao",
+      "file": "hp_ep02_cena05_expresso_hogwarts.ass"
+    }
+  }
+}
